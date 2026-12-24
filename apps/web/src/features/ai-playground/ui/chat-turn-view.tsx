@@ -49,7 +49,7 @@ export const ChatTurnView = memo(function ChatTurnView({ turn, renamed, onRetry 
       <Text size="sm" className={classes.question}>
         {turn.prompt}
       </Text>
-      <Stack gap={6}>
+      <Stack gap={6} className={classes.answer}>
         {renamed && (
           <Text size="xs" c="dimmed">
             {turn.modelName}

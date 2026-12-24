@@ -61,7 +61,7 @@ export function ChatLog({ title, text, turns, running, onRetry }: ChatLogProps) 
           setFollowing(scrollHeight - scrollTop - clientHeight < NEAR_END_PX)
         }
       >
-        <Stack gap="lg" className={classes.column}>
+        <Stack gap="lg">
           {turns.map((turn, index) => (
             <ChatTurnView
               key={turn.key}
