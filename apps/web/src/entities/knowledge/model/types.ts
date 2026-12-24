@@ -5,6 +5,7 @@ import type { ApiOutputs } from "@/shared/api";
 export type KnowledgeBase = ApiOutputs["knowledge"]["bases"]["get"];
 export type KnowledgeDocument = ApiOutputs["knowledge"]["documents"]["list"]["items"][number];
 export type KnowledgeDocumentDetails = ApiOutputs["knowledge"]["documents"]["get"];
+export type KnowledgeContent = ApiOutputs["knowledge"]["documents"]["content"];
 /** A piece of the text of a document */
 export type KnowledgeText = ApiOutputs["knowledge"]["documents"]["passages"]["items"][number];
 

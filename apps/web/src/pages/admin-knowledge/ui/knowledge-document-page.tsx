@@ -1,8 +1,9 @@
 import { useNavigate, useParams } from "react-router";
-import { Group, Stack, Text } from "@mantine/core";
+import { Group, Stack, Tabs, Text } from "@mantine/core";
 import { BooksIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { DocumentActions } from "@/features/knowledge-manage";
 
@@ -22,12 +23,17 @@ import { PageBreadcrumb } from "@/shared/ui/page-breadcrumb";
 import { PageHeader } from "@/shared/ui/page-header";
 import { QueryContent } from "@/shared/ui/query-content";
 
+import { DocumentOriginal } from "./document-original.tsx";
 import { DocumentText } from "./document-text.tsx";
 
-/** One document: what was read from it, and the search in it. */
+const TABS = ["original", "embedding"] as const;
+const TAB_LABELS: Record<(typeof TABS)[number], string> = { original: "Hujjat", embedding: "Embedding" };
+
+/** One document: as its author made it, and the pieces it is searched by. */
 export function KnowledgeDocumentPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const [tab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("original"));
   const canManage = useCan()("KNOWLEDGE_MANAGE");
   const query = useQuery(
     trpc.knowledge.documents.get.queryOptions(
@@ -72,9 +78,25 @@ export function KnowledgeDocumentPage() {
                 </Text>
               )}
             </Stack>
-            <KnowledgeModelAlert />
-            {/* Read again once the document becomes ready */}
-            <DocumentText key={`${document.id} ${document.status}`} document={document} />
+            {/* A bare address: the page and the search of one tab mean nothing in the other */}
+            <Tabs value={tab} onChange={(value) => void navigate(`?tab=${value}`, { replace: true })}>
+              <Tabs.List aria-label="Hujjat ko'rinishlari">
+                {TABS.map((value) => (
+                  <Tabs.Tab key={value} value={value}>
+                    {TAB_LABELS[value]}
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs>
+            {tab === "original" ? (
+              <DocumentOriginal key={document.id} document={document} />
+            ) : (
+              <>
+                <KnowledgeModelAlert />
+                {/* Read again once the document becomes ready */}
+                <DocumentText key={`${document.id} ${document.status}`} document={document} />
+              </>
+            )}
           </>
         )}
       </QueryContent>

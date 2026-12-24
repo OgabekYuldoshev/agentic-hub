@@ -18,36 +18,30 @@ export function FoundPassages({ knowledgeBaseId, documentId, question }: FoundPa
     trpc.knowledge.search.queryOptions(
       { knowledgeBaseId, documentId, query: question },
       // Documents change under the same question
-      { enabled: question !== "", staleTime: 0, placeholderData: keepPreviousData }
+      { staleTime: 0, placeholderData: keepPreviousData }
     )
   );
 
   return (
     <Paper withBorder radius="md" p="md">
-      {question === "" ? (
-        <Text size="sm" c="dimmed" ta="center">
-          Savol yozing: shu hujjatdan ma'nosi eng yaqin parchalar chiqadi
-        </Text>
-      ) : (
-        <QueryContent query={query}>
-          {(passages) =>
-            passages.length === 0 ? (
-              <Text size="sm" c="dimmed" ta="center">
-                Mos parcha topilmadi
-              </Text>
-            ) : (
-              <Stack gap="md" opacity={query.isPlaceholderData ? 0.5 : 1}>
-                {passages.map((passage, index) => (
-                  <Stack key={passage.id} gap="md">
-                    {index > 0 && <Divider />}
-                    <PassageView passage={passage} number={index + 1} withScore />
-                  </Stack>
-                ))}
-              </Stack>
-            )
-          }
-        </QueryContent>
-      )}
+      <QueryContent query={query}>
+        {(passages) =>
+          passages.length === 0 ? (
+            <Text size="sm" c="dimmed" ta="center">
+              Mos parcha topilmadi
+            </Text>
+          ) : (
+            <Stack gap="md" opacity={query.isPlaceholderData ? 0.5 : 1}>
+              {passages.map((passage, index) => (
+                <Stack key={passage.id} gap="md">
+                  {index > 0 && <Divider />}
+                  <PassageView passage={passage} number={index + 1} withScore />
+                </Stack>
+              ))}
+            </Stack>
+          )
+        }
+      </QueryContent>
     </Paper>
   );
 }

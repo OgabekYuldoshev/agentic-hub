@@ -398,3 +398,42 @@ it("shows the text of a document, and searches in that document alone", async ()
   await expectError(outsider.trpc.knowledge.documents.get.query({ id: document.id }), "ACCESS_DENIED");
   await expectError(outsider.trpc.knowledge.documents.passages.query({ documentId: document.id }), "ACCESS_DENIED");
 });
+
+it("shows a document as its author made it", async () => {
+  const base = await makeBase();
+  const { content } = admin.trpc.knowledge.documents;
+  const csv = await upload(base.id, "a.csv", "Xizmat;Boj;\nIjara;1 BHM;\n;;\nSotish;2 BHM;\n");
+  expect(await content.query({ documentId: csv.id })).toEqual({
+    kind: "table",
+    sheets: ["1-varaq"],
+    columns: ["Xizmat", "Boj"],
+    items: [
+      { number: 2, cells: ["Ijara", "1 BHM"] },
+      { number: 4, cells: ["Sotish", "2 BHM"] }
+    ],
+    total: 2,
+    page: 1,
+    size: 20
+  });
+  expect(await content.query({ documentId: csv.id, page: 2, size: 1 })).toMatchObject({
+    items: [{ number: 4 }],
+    total: 2
+  });
+  expect(await content.query({ documentId: csv.id, sheet: 5 })).toMatchObject({ items: [], total: 0 });
+
+  const text = await upload(base.id, "a.txt", "1-modda. Umumiy qoidalar\nBirinchi gap.");
+  expect(await content.query({ documentId: text.id })).toMatchObject({
+    kind: "text",
+    items: [
+      { text: "1-modda. Umumiy qoidalar", isHeading: true },
+      { text: "Birinchi gap.", isHeading: false }
+    ]
+  });
+  const pdf = await upload(base.id, "a.pdf", makePdf([["Matn."]]));
+  expect(await content.query({ documentId: pdf.id })).toEqual({ kind: "pdf" });
+  const broken = await upload(base.id, "b.xlsx", "bu excel emas");
+  await expectError(content.query({ documentId: broken.id }), "FILE_INVALID");
+
+  const outsider = await person(["AGENT_READ"]);
+  await expectError(outsider.trpc.knowledge.documents.content.query({ documentId: csv.id }), "ACCESS_DENIED");
+});

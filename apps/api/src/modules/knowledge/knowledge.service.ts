@@ -8,6 +8,7 @@ import {
   type knowledgeBaseCreateSchema,
   type knowledgeBaseListSchema,
   type knowledgeBaseUpdateSchema,
+  type knowledgeContentSchema,
   type knowledgeDocumentListSchema,
   type knowledgePassageListSchema,
   type knowledgeSearchSchema,
@@ -24,8 +25,11 @@ import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
 import type { FileStorage } from "../../core/storage.ts";
 import type { Download } from "../files/download.route.ts";
+import { createContentReader } from "./document-content.ts";
 import type { Indexer } from "./indexer.ts";
 import { REQUEUED } from "./knowledge-model.ts";
+import { type Block, UnreadableDocumentError } from "./parsing/blocks.ts";
+import type { TableView } from "./parsing/table.ts";
 import type { Search } from "./search.ts";
 import { APOSTROPHES, unifyApostrophes } from "./search-text.ts";
 
@@ -70,6 +74,16 @@ export type KnowledgeDocumentDetails = KnowledgeDocumentView & { knowledgeBase: 
 
 /** A piece of a document's text, as it is searched. */
 export type KnowledgeTextView = Pick<typeof knowledgeChunks.$inferSelect, "id" | "page" | "heading" | "text">;
+
+export type KnowledgeContentView =
+  /** Browsers show it themselves, from its address */
+  | { kind: "pdf" }
+  | ({ kind: "text" } & Page<Pick<Block, "text" | "isHeading">>)
+  | ({ kind: "table"; sheets: string[]; columns: string[] } & Page<TableView["rows"][number]>);
+
+function pageOf<T>(all: T[], { page, size }: { page: number; size: number }): Page<T> {
+  return { items: all.slice((page - 1) * size, page * size), total: all.length, page, size };
+}
 
 interface Dependencies {
   db: Database;
@@ -122,6 +136,8 @@ const namesOf = (rows: { name: string }[]) => {
 };
 
 export function createKnowledgeService({ db, storage, search, indexer }: Dependencies) {
+  const readStored = createContentReader(storage);
+
   type BaseRow = typeof knowledgeBases.$inferSelect;
 
   async function describe(rows: BaseRow[]): Promise<KnowledgeBaseView[]> {
@@ -286,6 +302,31 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
         .where(eq(knowledgeDocuments.id, id));
       if (!row) throw new AppError("NOT_FOUND");
       return { ...documentView(row.document), knowledgeBase: row.knowledgeBase };
+    },
+
+    async getContent(input: z.output<typeof knowledgeContentSchema>): Promise<KnowledgeContentView> {
+      const [document] = await db.select().from(knowledgeDocuments).where(eq(knowledgeDocuments.id, input.documentId));
+      if (!document) throw new AppError("NOT_FOUND");
+      const extension = extensionOf(document.name);
+      if (extension === ".pdf") return { kind: "pdf" };
+      const content = await readStored({ id: document.id, storageKey: document.storageKey, extension }).catch(
+        (error: unknown) => {
+          if (error instanceof UnreadableDocumentError) throw new AppError("FILE_INVALID", { detail: error.message });
+          throw error;
+        }
+      );
+      if (!content) throw new AppError("NOT_FOUND");
+      if (content.kind === "text") {
+        const { items, ...page } = pageOf(content.blocks, input);
+        return { kind: "text", ...page, items: items.map(({ text, isHeading }) => ({ text, isHeading })) };
+      }
+      const table = content.tables[input.sheet];
+      return {
+        kind: "table",
+        sheets: content.tables.map(({ name }, index) => name ?? `${index + 1}-varaq`),
+        columns: table?.columns ?? [],
+        ...pageOf(table?.rows ?? [], input)
+      };
     },
 
     async listPassages(input: z.output<typeof knowledgePassageListSchema>): Promise<Page<KnowledgeTextView>> {

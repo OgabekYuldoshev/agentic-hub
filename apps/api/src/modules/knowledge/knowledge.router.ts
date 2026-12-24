@@ -3,6 +3,7 @@ import {
   knowledgeBaseCreateSchema,
   knowledgeBaseListSchema,
   knowledgeBaseUpdateSchema,
+  knowledgeContentSchema,
   knowledgeDocumentListSchema,
   knowledgePassageListSchema,
   knowledgeSearchSchema
@@ -57,6 +58,11 @@ export const knowledgeRouter = router({
     get: permitted("KNOWLEDGE_READ")
       .input(byId)
       .query(({ ctx, input }) => ctx.services.knowledge.getDocument(input.id)),
+    /** The document as its author made it. */
+    content: permitted("KNOWLEDGE_READ")
+      .input(knowledgeContentSchema)
+      .query(({ ctx, input }) => ctx.services.knowledge.getContent(input)),
+    /** The pieces it is searched by. */
     passages: permitted("KNOWLEDGE_READ")
       .input(knowledgePassageListSchema)
       .query(({ ctx, input }) => ctx.services.knowledge.listPassages(input)),

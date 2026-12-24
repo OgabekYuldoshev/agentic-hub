@@ -55,6 +55,43 @@ function findHeader(rows: string[][], merges: Merge[]): { start: number; end: nu
   return { start, end: Math.min(Math.max(start, ...reach), start + HEADER_ROWS_MAX - 1) };
 }
 
+/** A table to look at: with the names of its columns apart, and without empty rows and columns. */
+export interface TableView {
+  name: string | null;
+  columns: string[];
+  rows: { number: number; cells: string[] }[];
+}
+
+/** "A", "B" … "AA", as Excel names its columns. */
+const letterOf = (index: number): string =>
+  (index >= 26 ? letterOf(Math.floor(index / 26) - 1) : "") + String.fromCharCode(65 + (index % 26));
+
+/** The names of the columns, in one level. */
+const namesIn = (rows: string[][], { start, end }: { start: number; end: number }) =>
+  (rows[start] ?? []).map((_, column) =>
+    distinct(rows.slice(start, end + 1).map((row) => row[column] ?? "")).join(" ")
+  );
+
+export function viewOf(table: Table): TableView {
+  const filled = fillMerged(table);
+  const header = findHeader(filled, table.merges);
+  const names = header ? namesIn(filled, header) : [];
+  const rows = table.rows
+    .map((row, index) => ({ number: index + 1, cells: Array.from(row, (cell) => clean(cell ?? "")) }))
+    .filter(({ cells, number }) => {
+      const inHeader = header !== null && number > header.start && number <= header.end + 1;
+      return !inHeader && cells.some(Boolean);
+    });
+  const used = new Set(names.flatMap((name, column) => (name ? [column] : [])));
+  for (const { cells } of rows) for (const [column, cell] of cells.entries()) if (cell) used.add(column);
+  const shown = [...used].sort((a, b) => a - b);
+  return {
+    name: table.name,
+    columns: shown.map((column) => (header ? (names[column] ?? "") : letterOf(column))),
+    rows: rows.map(({ number, cells }) => ({ number, cells: shown.map((column) => cells[column] ?? "") }))
+  };
+}
+
 /** "1 | 2 | 3" under the names, as official tables number their columns. */
 const isNumbering = (row: string[]) => row.length > 1 && row.every((cell, index) => cell === String(index + 1));
 
@@ -84,11 +121,7 @@ export function chunksOfTables(tables: Table[]): Chunk[] {
   for (const table of tables) {
     const rows = fillMerged(table);
     const header = findHeader(rows, table.merges);
-    const names = header
-      ? (rows[header.start] ?? []).map((_, column) =>
-          distinct(rows.slice(header.start, header.end + 1).map((row) => row[column] ?? "")).join(" ")
-        )
-      : [];
+    const names = header ? namesIn(rows, header) : [];
     const above = header ? rows.slice(0, header.start) : [];
     const title = above.flatMap(distinct).join(". ");
     const context = [table.name, title.length <= LABEL_MAX ? title : null];

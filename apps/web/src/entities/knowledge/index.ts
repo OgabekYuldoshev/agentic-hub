@@ -4,6 +4,7 @@ export {
   isPendingDocument,
   KNOWLEDGE_STATUS_LABELS,
   type KnowledgeBase,
+  type KnowledgeContent,
   type KnowledgeDocument,
   type KnowledgeDocumentDetails,
   type KnowledgeText,
