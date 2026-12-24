@@ -1,12 +1,12 @@
 import { type DragEvent, type ReactNode, useState } from "react";
-import { KNOWLEDGE_FILE_EXTENSIONS, MAX_FILE_SIZE } from "@adliya/contracts";
+import { KNOWLEDGE_FILE_EXTENSIONS, KNOWLEDGE_FILE_TYPES, MAX_FILE_SIZE } from "@adliya/contracts";
 import { Alert, Button, FileButton, List, Stack, Tooltip } from "@mantine/core";
 import { UploadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
 import type { DocumentUploads } from "../model/use-upload-documents.ts";
 import classes from "./document-upload.module.scss";
 
-export const UPLOAD_HINT = `PDF, Word (.docx), matn (.txt, .md), har biri ${MAX_FILE_SIZE / 1024 / 1024} MB gacha. Skaner qilingan PDF o'qilmaydi`;
+export const UPLOAD_HINT = `${KNOWLEDGE_FILE_TYPES}, har biri ${MAX_FILE_SIZE / 1024 / 1024} MB gacha. Skaner qilingan PDF o'qilmaydi`;
 
 export function DocumentUploadButton({ uploads: { upload, progress } }: { uploads: DocumentUploads }) {
   const busy = progress !== null;

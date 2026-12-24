@@ -130,7 +130,7 @@ it("makes an uploaded document searchable, in its own base only, and removes eve
 
 it("says why a file was not taken", async () => {
   const base = await makeBase();
-  await expectError(upload(base.id, "table.xlsx", "x"), "KNOWLEDGE_FILE_UNSUPPORTED");
+  await expectError(upload(base.id, "table.xls", "x"), "KNOWLEDGE_FILE_UNSUPPORTED");
   await expectError(upload(base.id, "empty.txt", ""), "FILE_INVALID");
   await expectError(upload(crypto.randomUUID(), "a.txt", "Matn"), "KNOWLEDGE_BASE_NOT_FOUND");
   await addReady(base.id, "a.txt", "Matn");

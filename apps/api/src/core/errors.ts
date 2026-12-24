@@ -1,4 +1,4 @@
-import type { AppErrorCode } from "@adliya/contracts";
+import { type AppErrorCode, KNOWLEDGE_FILE_TYPES } from "@adliya/contracts";
 import { TRPCError } from "@trpc/server";
 
 type TrpcCode = TRPCError["code"];
@@ -49,7 +49,7 @@ const ERRORS = {
   KNOWLEDGE_USED_OUTSIDE: ["CONFLICT", "Bazadan tashqi modelga ruxsati bor agentlar foydalanyapti"],
   KNOWLEDGE_NEEDS_INTERNAL_AGENT: ["CONFLICT", "Bu bazalar faqat ichki modelda ishlaydigan agentga ulanadi"],
   KNOWLEDGE_DOCUMENT_EXISTS: ["CONFLICT", "Bu fayl bazaga avval yuklangan"],
-  KNOWLEDGE_FILE_UNSUPPORTED: ["BAD_REQUEST", "Faqat PDF, Word (.docx) va matn (.txt, .md) fayllari qabul qilinadi"],
+  KNOWLEDGE_FILE_UNSUPPORTED: ["BAD_REQUEST", `Faqat ${KNOWLEDGE_FILE_TYPES} fayllari qabul qilinadi`],
   KNOWLEDGE_UNAVAILABLE: ["BAD_GATEWAY", "Hujjatlardan qidirib bo'lmadi, birozdan so'ng qayta urinib ko'ring"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 

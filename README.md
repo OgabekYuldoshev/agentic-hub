@@ -75,12 +75,13 @@ Agent = ko'rsatma + model. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, 
 
 Agentlar javob qidiradigan hujjatlar, `/admin/knowledge` da. Bitta baza bir nechta agentga, bitta agentga bir nechta baza ulanadi. Kod `modules/knowledge` da.
 
-1. Yuklash (PDF, .docx, .txt, .md): asl fayl SeaweedFS'ga, yozuvi `knowledge_documents` ga tushadi. Shu jadvalning o'zi navbat.
+1. Yuklash (PDF, .docx, .xlsx, .csv, .txt, .md): asl fayl SeaweedFS'ga, yozuvi `knowledge_documents` ga tushadi. Shu jadvalning o'zi navbat.
 2. `indexer.ts` fonda navbatdagi hujjatni alohida thread'da o'qiydi, modda va bo'limlar bo'yicha bo'laklaydi, vektorini Qdrant'ga, matnini `knowledge_chunks` ga yozadi. Jarayon to'xtasa, hujjat navbatga qaytadi; embedding server ishlamasa, yarim soatcha qayta uriniladi, keyin "Xatolik".
 3. Savol kelganda `search.ts` faqat ruxsat etilgan bazalardan eng yaqin 6 ta parchani topadi, `grounded-answer.ts` ularni modelga beradi. Javob manbalarni [1] ko'rinishida ko'rsatadi. "Topilmasa, taxmin qilma" qoidasi ko'rsatmada berilgan, kafolat emas.
 
 - Embedding modeli hamma baza uchun bitta va `.env` da (`EMBEDDINGS_*`), chunki har bir hujjat undan o'tadi: server vazirlik tarmog'i ichida bo'lishi shart. Lokal: `ollama pull bge-m3`. Model almashsa, hujjatlar o'zi qayta ishlanadi; eski Qdrant kolleksiyasini qo'lda o'chirish kerak.
 - Kirillcha o'zbek matni vektorga aylantirishdan oldin lotinga o'giriladi (`search-text.ts`): bge-m3 lotinchani ancha yaxshi topadi. Bo'laklash yoki shu qoida o'zgarsa, `vector-index.ts` dagi `FORMAT` ni oshiring.
+- Jadvalning har qatori ustun nomlari bilan matnga aylanadi (`parsing/table.ts`), yashirin varaqlar olinmaydi. Bu ma'lumotnoma jadvallar uchun: agent faqat topilgan parchalarni ko'radi, shuning uchun "jami", "o'rtacha" kabi hisob-kitobga yaramaydi.
 - "Faqat ichki" baza faqat `internalOnly` agentga ulanadi. Buni ikkala tomondan ham buzib bo'lmaydi.
 - `KNOWLEDGE_READ` va `KNOWLEDGE_MANAGE` agent ruxsatlaridan alohida. Agentga baza ulash uchun `KNOWLEDGE_READ` ham kerak. Agentdan foydalanuvchi xodim esa hujjat mazmunini javobda ko'radi.
 - Agent ishlatayotgan baza o'chirilmaydi. Skaner qilingan PDF (matnsiz) rad etiladi, OCR hozircha yo'q.

@@ -14,22 +14,24 @@ const HEADING_MAX = 200;
 /** A line this short before the first heading is the title of the document */
 const TITLE_MAX = 100;
 /** About five thousand pages */
-const MAX_CHUNKS = 10_000;
+export const MAX_CHUNKS = 10_000;
 
-/** Sentences of at most MAX characters; one that is longer is cut at a space. */
-function sentencesOf(text: string): string[] {
-  return (text.match(/.+?(?:[.!?;](?=\s)|$)\s*/gsu) ?? [text]).flatMap((sentence) => {
-    const parts: string[] = [];
-    let rest = sentence.trim();
-    while (rest.length > MAX) {
-      const space = rest.lastIndexOf(" ", MAX);
-      const end = space > MAX / 2 ? space : MAX;
-      parts.push(rest.slice(0, end));
-      rest = rest.slice(end).trim();
-    }
-    return rest ? [...parts, rest] : parts;
-  });
+/** Parts of at most `max` characters, cut at spaces. */
+export function cutLong(text: string, max: number): string[] {
+  const parts: string[] = [];
+  let rest = text.trim();
+  while (rest.length > max) {
+    const space = rest.lastIndexOf(" ", max);
+    const end = space > max / 2 ? space : max;
+    parts.push(rest.slice(0, end));
+    rest = rest.slice(end).trim();
+  }
+  return rest ? [...parts, rest] : parts;
 }
+
+/** Sentences of at most MAX characters. */
+const sentencesOf = (text: string) =>
+  (text.match(/.+?(?:[.!?;](?=\s)|$)\s*/gsu) ?? [text]).flatMap((sentence) => cutLong(sentence, MAX));
 
 /** The end of a piece, repeated at the start of the next one: a thought cut in two is found by either half. */
 function tailOf(text: string): string {

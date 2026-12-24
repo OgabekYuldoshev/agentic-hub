@@ -3,7 +3,9 @@ import { z } from "zod";
 import { idSchema, optionalText, pageSchema, sortSchema } from "./common.ts";
 
 /** What can be read, by file extension. Browsers name the types of these files too differently to rely on. */
-export const KNOWLEDGE_FILE_EXTENSIONS = [".pdf", ".docx", ".txt", ".md"] as const;
+export const KNOWLEDGE_FILE_EXTENSIONS = [".pdf", ".docx", ".xlsx", ".csv", ".txt", ".md"] as const;
+/** The same for people */
+export const KNOWLEDGE_FILE_TYPES = "PDF, Word (.docx), Excel (.xlsx), CSV va matn (.txt, .md)";
 export type KnowledgeFileExtension = (typeof KNOWLEDGE_FILE_EXTENSIONS)[number];
 
 /** QUEUED and PROCESSING documents are not searched yet; a FAILED one says why in its `error`. */

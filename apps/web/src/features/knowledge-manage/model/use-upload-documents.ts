@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KNOWLEDGE_FILE_EXTENSIONS, MAX_FILE_SIZE } from "@adliya/contracts";
+import { KNOWLEDGE_FILE_EXTENSIONS, KNOWLEDGE_FILE_TYPES, MAX_FILE_SIZE } from "@adliya/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -13,7 +13,7 @@ export interface RefusedFile {
 /** What the server would refuse anyway, told before the file is sent. */
 function reasonToRefuse({ name, size }: File): string | null {
   if (!KNOWLEDGE_FILE_EXTENSIONS.some((extension) => name.toLowerCase().endsWith(extension)))
-    return "faqat PDF, Word (.docx) va matn (.txt, .md) fayllari qabul qilinadi";
+    return `faqat ${KNOWLEDGE_FILE_TYPES} fayllari qabul qilinadi`;
   if (size === 0) return "fayl bo'sh";
   if (size > MAX_FILE_SIZE) return `hajmi ${MAX_FILE_SIZE / 1024 / 1024} MB dan katta`;
   return null;

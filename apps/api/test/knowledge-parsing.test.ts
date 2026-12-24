@@ -61,6 +61,42 @@ it("reads text in the old Windows encoding, and refuses files that are not what 
   await expect(parseDocument({ data: bytes(" \n "), extension: ".md" })).rejects.toThrow("matn yo'q");
 });
 
+it("reads an Excel table row by row, with the names of its columns, as people see the cells", async () => {
+  const data = new Uint8Array(await readFile(new URL("./fixtures/tariffs.xlsx", import.meta.url)));
+  const { chunks } = await parseDocument({ data, extension: ".xlsx" });
+  // Without the numbering row, the hidden sheet and the sheet name that says nothing
+  expect(chunks).toEqual([
+    {
+      page: null,
+      heading: "Tariflar › Notarial xizmatlar tariflari › I. Shartnomalar, 6–7-qatorlar",
+      text: [
+        "T/r: 1 | Xizmat: Uy-joy oldi-sotdisi | Boj Foiz: 1.5% | Boj Summa: 1250000 | Amal qiladi: 01.03.2026",
+        "T/r: 2 | Xizmat: Ijara | Boj Foiz: 10% | Amal qiladi: 20.05.2026"
+      ].join("\n")
+    },
+    { page: null, heading: "2-qator", text: "Hudud: Toshkent | Telefon: 001 23" }
+  ]);
+  const wrapped = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]);
+  await expect(parseDocument({ data: wrapped, extension: ".xlsx" })).rejects.toThrow("parol");
+  await expect(parseDocument({ data: bytes("x"), extension: ".xlsx" })).rejects.toThrow("Excel fayl buzilgan");
+});
+
+it("reads a CSV whatever its delimiter, keeps numbers as written, and does not take data for names", async () => {
+  const read = async (text: string) => (await parseDocument({ data: bytes(text), extension: ".csv" })).chunks;
+  expect(await read('\ufeffXizmat;Kod;Boj\n"Ijara; uy";007;1,5\n\nMeros;008;2')).toEqual([
+    {
+      page: null,
+      heading: "2–4-qatorlar",
+      text: "Xizmat: Ijara; uy | Kod: 007 | Boj: 1,5\nXizmat: Meros | Kod: 008 | Boj: 2"
+    }
+  ]);
+  expect((await read("Ijara,10\nMeros,20"))[0]).toMatchObject({
+    heading: "1–2-qatorlar",
+    text: "Ijara | 10\nMeros | 20"
+  });
+  await expect(read("\n;;\n")).rejects.toThrow("ma'lumot yo'q");
+});
+
 it("cuts long texts into overlapping pieces of a limited size, losing nothing", () => {
   const sentences = Array.from({ length: 120 }, (_, index) => `Bu ${index}-raqamli gap bo'lib, u hujjatda bor.`);
   const block = { page: 1, isHeading: false };

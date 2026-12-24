@@ -1,0 +1,124 @@
+import { clean, UnreadableDocumentError } from "./blocks.ts";
+import { type Chunk, cutLong, MAX_CHUNKS } from "./chunk.ts";
+
+/** A rectangle of merged cells, both ends included; rows and columns from 0. */
+export interface Merge {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+export interface Table {
+  /** Null: it has none worth telling (a CSV, "Sheet1") */
+  name: string | null;
+  /** As people see the cells. A missing one is empty */
+  rows: string[][];
+  merges: Merge[];
+}
+
+/** Characters. Smaller than a piece of a text: every row is a fact of its own, and many together blur each other */
+const TARGET = 500;
+const MAX_ROW = 1000;
+const LABEL_MAX = 100;
+const HEADING_MAX = 200;
+/** A table starts within the first rows of its sheet, after a title at most */
+const HEADER_WITHIN = 15;
+const HEADER_ROWS_MAX = 3;
+
+const NUMBER = /^[-+]?[\d\s.,]*\d[\d\s.,]*%?$/;
+const isYear = (cell: string) => /^(?:19|20)\d\d$/.test(cell);
+const distinct = (row: string[]) => [...new Set(row.filter(Boolean))];
+
+/** Every cell of a merged area gets its value: it belongs to all those rows and columns. */
+function fillMerged({ rows, merges }: Table): string[][] {
+  const filled = rows.map((row) => row.map(clean));
+  for (const { top, left, bottom, right } of merges) {
+    const value = filled[top]?.[left];
+    if (!value) continue;
+    for (const row of filled.slice(top, bottom + 1))
+      for (let column = left; column <= right; column += 1) row[column] = value;
+  }
+  return filled.map((row) => Array.from(row, (cell) => cell ?? ""));
+}
+
+/** Where the names of the columns are, or null when the table has none. */
+function findHeader(rows: string[][], merges: Merge[]): { start: number; end: number } | null {
+  const width = rows.reduce((most, row) => Math.max(most, distinct(row).length), 0);
+  if (width < 2) return null;
+  const start = rows.slice(0, HEADER_WITHIN).findIndex((row) => distinct(row).length >= Math.max(2, width / 2));
+  const row = rows[start];
+  // Data from the very first row on: its first row must not become the names
+  if (!row || row.some((cell) => NUMBER.test(cell) && !isYear(cell))) return null;
+  // Names in two levels: a name that stands over both is merged downwards
+  const reach = merges.filter(({ top }) => top === start).map(({ bottom }) => bottom);
+  return { start, end: Math.min(Math.max(start, ...reach), start + HEADER_ROWS_MAX - 1) };
+}
+
+/** "1 | 2 | 3" under the names, as official tables number their columns. */
+const isNumbering = (row: string[]) => row.length > 1 && row.every((cell, index) => cell === String(index + 1));
+
+/** Every row becomes a line that is understood by itself: "Xizmat: Ijara | Boj: 10%". */
+export function chunksOfTables(tables: Table[]): Chunk[] {
+  const chunks: Chunk[] = [];
+
+  for (const table of tables) {
+    const rows = fillMerged(table);
+    const header = findHeader(rows, table.merges);
+    const names = header
+      ? (rows[header.start] ?? []).map((_, column) =>
+          distinct(rows.slice(header.start, header.end + 1).map((row) => row[column] ?? "")).join(" ")
+        )
+      : [];
+    const above = header ? rows.slice(0, header.start) : [];
+    const title = above.flatMap(distinct).join(". ");
+    const context = [table.name, title.length <= LABEL_MAX ? title : null];
+
+    let section: string | null = null;
+    let lines: string[] = [];
+    let size = 0;
+    let from = 0;
+    let to = 0;
+    const close = () => {
+      if (lines.length > 0) {
+        const place = from === to ? `${from}-qator` : `${from}–${to}-qatorlar`;
+        const path = [...context, section].filter(Boolean).join(" › ").slice(0, HEADING_MAX);
+        chunks.push({ page: null, heading: path ? `${path}, ${place}` : place, text: lines.join("\n") });
+      }
+      if (chunks.length > MAX_CHUNKS)
+        throw new UnreadableDocumentError("Jadval juda katta, uni qismlarga bo'lib yuklang");
+      lines = [];
+      size = 0;
+    };
+    const add = (line: string, number: number) => {
+      if (lines.length > 0 && size + line.length > TARGET) close();
+      if (lines.length === 0) from = number;
+      to = number;
+      lines.push(line);
+      size += line.length;
+    };
+
+    if (title.length > LABEL_MAX) {
+      for (const [index, row] of above.entries())
+        for (const part of cutLong(distinct(row).join(" | "), MAX_ROW)) add(part, index + 1);
+      close();
+    }
+    for (const [index, row] of rows.entries()) {
+      if (header && index <= header.end) continue;
+      const values = distinct(row);
+      if (!values[0] || isNumbering(row)) continue;
+      // One value over the whole width names the rows below it
+      const isSection = table.merges.some(({ top, left, right }) => top === index && left === 0 && right > 0);
+      if (header && isSection && values.length === 1 && values[0].length <= LABEL_MAX) {
+        close();
+        section = values[0];
+        continue;
+      }
+      const cells = row.flatMap((cell, column) => (cell ? [names[column] ? `${names[column]}: ${cell}` : cell] : []));
+      for (const part of cutLong(cells.join(" | "), MAX_ROW)) add(part, index + 1);
+    }
+    close();
+  }
+  if (chunks.length === 0) throw new UnreadableDocumentError("Jadvalda ma'lumot yo'q");
+  return chunks;
+}
