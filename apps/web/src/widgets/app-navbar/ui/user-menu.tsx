@@ -29,7 +29,7 @@ export function UserMenu({ mini, onNavigate }: { mini: boolean; onNavigate: () =
             component="button"
             aria-label="Foydalanuvchi menyusi"
             label={user.fullName}
-            description={user.username}
+            description={user.email}
             leftSection={avatar}
             rightSection={<CaretIcon size={16} />}
             noWrap
@@ -38,7 +38,7 @@ export function UserMenu({ mini, onNavigate }: { mini: boolean; onNavigate: () =
         )}
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Label>{user.email ?? user.username}</Menu.Label>
+        <Menu.Label>{user.email}</Menu.Label>
         <Menu.Item component={Link} to={ROUTES.profile} leftSection={<UserIcon />} onClick={onNavigate}>
           Profil
         </Menu.Item>

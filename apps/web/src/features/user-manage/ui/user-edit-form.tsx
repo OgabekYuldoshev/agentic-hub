@@ -22,7 +22,7 @@ function EditForm({ user, onDone }: { user: User; onDone: () => void }) {
   const form = useForm({
     initialValues: {
       fullName: user.fullName,
-      email: user.email ?? "",
+      email: user.email,
       roleIds: user.roles.map((role) => role.id)
     },
     validate: zodValidator(profileSchema)
@@ -63,6 +63,7 @@ function EditForm({ user, onDone }: { user: User; onDone: () => void }) {
         label="Elektron pochta"
         placeholder="v.aliyev@adliya.uz"
         type="email"
+        required
         disabled={!canUpdate}
         {...form.getInputProps("email")}
       />

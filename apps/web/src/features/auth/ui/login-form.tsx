@@ -1,6 +1,6 @@
 import { Button, PasswordInput, Stack, TextInput } from "@mantine/core";
-import { isNotEmpty, useForm } from "@mantine/form";
-import { LockIcon, SignInIcon, UserIcon } from "@phosphor-icons/react";
+import { isEmail, isNotEmpty, useForm } from "@mantine/form";
+import { EnvelopeSimpleIcon, LockIcon, SignInIcon } from "@phosphor-icons/react";
 
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 
@@ -10,8 +10,8 @@ export function LoginForm() {
   const { mutate: login, isPending, error } = useLogin();
   const form = useForm({
     mode: "uncontrolled",
-    initialValues: { username: "", password: "" },
-    validate: { username: isNotEmpty("Loginni kiriting"), password: isNotEmpty("Parolni kiriting") }
+    initialValues: { email: "", password: "" },
+    validate: { email: isEmail("Elektron pochta noto'g'ri"), password: isNotEmpty("Parolni kiriting") }
   });
 
   return (
@@ -22,14 +22,15 @@ export function LoginForm() {
       <Stack gap="md">
         <FormErrorAlert error={error} />
         <TextInput
-          label="Login"
-          placeholder="Loginingizni kiriting"
+          label="Elektron pochta"
+          placeholder="Elektron pochtangizni kiriting"
+          type="email"
           autoComplete="username"
           autoCapitalize="none"
-          leftSection={<UserIcon />}
+          leftSection={<EnvelopeSimpleIcon />}
           data-autofocus
-          key={form.key("username")}
-          {...form.getInputProps("username")}
+          key={form.key("email")}
+          {...form.getInputProps("email")}
         />
         <PasswordInput
           label="Parol"

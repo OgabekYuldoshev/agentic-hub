@@ -10,10 +10,9 @@ export const users = pgTable(
   "users",
   {
     id: id(),
-    /** Always lowercase: logins ignore case */
-    username: text().notNull(),
     fullName: text().notNull(),
-    email: text(),
+    /** What a user signs in with. Always lowercase: sign-in ignores case */
+    email: text().notNull(),
     emailVerified: boolean().notNull().default(false),
     /** Unused: Better Auth refuses to work without the column */
     image: text(),
@@ -21,11 +20,7 @@ export const users = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt()
   },
-  (t) => [
-    uniqueIndex("users_username_key").on(sql`lower(${t.username})`),
-    uniqueIndex("users_email_key").on(sql`lower(${t.email})`),
-    index("users_created_at_idx").on(t.createdAt)
-  ]
+  (t) => [uniqueIndex("users_email_key").on(sql`lower(${t.email})`), index("users_created_at_idx").on(t.createdAt)]
 );
 
 export const sessions = pgTable(
@@ -45,7 +40,7 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_id_idx").on(t.userId), index("sessions_expires_at_idx").on(t.expiresAt)]
 );
 
-/** How a user signs in. A login and password is the `credential` provider; SSO would add rows of its own. */
+/** How a user signs in. An email and password is the `credential` provider; SSO would add rows of its own. */
 export const accounts = pgTable(
   "accounts",
   {

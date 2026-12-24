@@ -1,3 +1,3 @@
 export { getErrorMessage, getFieldErrors, hasErrorCode } from "./api-error.ts";
 export { onSessionLost, queryClient } from "./query-client.ts";
-export { type ApiOutputs, trpc } from "./trpc.ts";
+export { type ApiOutputs, STREAMED, trpc, trpcClient } from "./trpc.ts";

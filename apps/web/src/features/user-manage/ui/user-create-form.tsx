@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { userCreateSchema } from "@adliya/contracts";
 import { Button, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
@@ -11,7 +10,6 @@ import { zodValidator } from "@/shared/lib";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { SideDrawerForm } from "@/shared/ui/side-drawer";
 
-import { suggestUsername } from "../lib/suggest-username.ts";
 import { useCreateUser } from "../model/user-mutations.ts";
 import { PasswordGeneratorInput } from "./password-generator-input.tsx";
 
@@ -19,14 +17,9 @@ export function UserCreateForm({ onDone }: { onDone: () => void }) {
   const canAssignRoles = useCan()("ROLE_USER_MANAGE");
   const { mutate, isPending, error } = useCreateUser();
   const form = useForm({
-    initialValues: { fullName: "", username: "", email: "", password: "", roleIds: [] as string[] },
+    initialValues: { fullName: "", email: "", password: "", roleIds: [] as string[] },
     validate: zodValidator(userCreateSchema)
   });
-
-  // The login follows F.I.Sh. until the user types their own; clearing it hands control back
-  const usernameEdited = useRef(false);
-  const fullNameProps = form.getInputProps("fullName");
-  const usernameProps = form.getInputProps("username");
 
   return (
     <SideDrawerForm
@@ -51,28 +44,14 @@ export function UserCreateForm({ onDone }: { onDone: () => void }) {
         placeholder="Aliyev Vali Karimovich"
         required
         data-autofocus
-        {...fullNameProps}
-        onChange={(event) => {
-          fullNameProps.onChange(event);
-          if (!usernameEdited.current) form.setFieldValue("username", suggestUsername(event.currentTarget.value));
-        }}
-      />
-      <TextInput
-        label="Login"
-        placeholder="v.aliyev"
-        description="F.I.Sh. dan avtomatik tuziladi, o'zgartirishingiz mumkin"
-        autoComplete="off"
-        required
-        {...usernameProps}
-        onChange={(event) => {
-          usernameEdited.current = event.currentTarget.value !== "";
-          usernameProps.onChange(event);
-        }}
+        {...form.getInputProps("fullName")}
       />
       <TextInput
         label="Elektron pochta"
         placeholder="v.aliyev@adliya.uz"
         type="email"
+        autoComplete="off"
+        required
         {...form.getInputProps("email")}
       />
       <PasswordGeneratorInput label="Parol" required {...form.getInputProps("password")} />

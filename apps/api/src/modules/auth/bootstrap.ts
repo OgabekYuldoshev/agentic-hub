@@ -24,7 +24,7 @@ const SYSTEM_ROLES = [
  */
 export function bootstrapAccess(
   db: Database,
-  env: Pick<Env, "ADMIN_USERNAME" | "ADMIN_PASSWORD">
+  env: Pick<Env, "ADMIN_EMAIL" | "ADMIN_PASSWORD">
 ): Promise<{ adminCreated: boolean }> {
   const { permissions, roles, rolePermissions, users, userRoles } = schema;
 
@@ -65,12 +65,12 @@ export function bootstrapAccess(
       ])
       .onConflictDoNothing();
 
-    const existing = await tx.$count(users, eq(users.username, env.ADMIN_USERNAME));
+    const existing = await tx.$count(users, eq(users.email, env.ADMIN_EMAIL));
     if (existing > 0) return { adminCreated: false };
 
     const [admin] = await tx
       .insert(users)
-      .values({ username: env.ADMIN_USERNAME, fullName: "Bosh administrator" })
+      .values({ email: env.ADMIN_EMAIL, fullName: "Bosh administrator" })
       .returning({ id: users.id });
     if (!admin) throw new Error("The administrator was not created");
     await setPassword(tx, admin.id, env.ADMIN_PASSWORD);

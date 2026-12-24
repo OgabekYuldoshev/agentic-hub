@@ -14,11 +14,17 @@ type AuditAction =
   | "ROLE_CREATED"
   | "ROLE_UPDATED"
   | "ROLE_DELETED"
-  | "ROLE_PERMISSIONS_CHANGED";
+  | "ROLE_PERMISSIONS_CHANGED"
+  | "AI_PROVIDER_CREATED"
+  | "AI_PROVIDER_UPDATED"
+  | "AI_PROVIDER_DELETED"
+  | "AI_MODEL_CREATED"
+  | "AI_MODEL_UPDATED"
+  | "AI_MODEL_DELETED";
 
 interface AuditEntry {
   action: AuditAction;
-  entity: { type: "User" | "Role"; id: string; label: string };
+  entity: { type: "User" | "Role" | "AiProvider" | "AiModel"; id: string; label: string };
   details?: Record<string, unknown>;
 }
 
@@ -30,7 +36,7 @@ export async function recordAudit(db: Executor, actor: Actor, { action, entity, 
     entityId: entity.id,
     entityLabel: entity.label,
     actorId: actor.id,
-    actorLabel: actor.username,
+    actorLabel: actor.email,
     details
   });
 }

@@ -10,7 +10,7 @@ export function LoginPage() {
     <AuthCard
       mark={<LogoMark size={56} />}
       title="Tizimga kirish"
-      description="Davom etish uchun login va parolingizni kiriting"
+      description="Davom etish uchun elektron pochta va parolingizni kiriting"
     >
       <LoginForm />
     </AuthCard>

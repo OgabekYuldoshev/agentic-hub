@@ -8,6 +8,20 @@
       "when": 1798096326124,
       "tag": "0000_auth_and_access",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798103703032,
+      "tag": "0001_ai_models",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798104414512,
+      "tag": "0002_email_login",
+      "breakpoints": true
     }
   ]
 }

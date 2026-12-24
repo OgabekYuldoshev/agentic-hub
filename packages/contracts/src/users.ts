@@ -5,15 +5,8 @@ import { idSchema, pageSchema, sortSchema } from "./common.ts";
 export const USER_STATUSES = ["ACTIVE", "BLOCKED"] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
-export const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 100;
-
-export const usernameSchema = z
-  .string()
-  .trim()
-  .regex(USERNAME_PATTERN, "3–50 ta belgi: lotin harflari, raqamlar, nuqta, _ yoki -")
-  .toLowerCase();
 
 export const passwordSchema = z
   .string()
@@ -22,16 +15,12 @@ export const passwordSchema = z
 
 const fullNameSchema = z.string().trim().min(1, "F.I.Sh. ni kiriting").max(255, "Ko'pi bilan 255 ta belgi");
 
-/** Empty means "no email". */
-const emailSchema = z
-  .union([z.literal(""), z.email("Elektron pochta noto'g'ri").max(255, "Ko'pi bilan 255 ta belgi")])
-  .nullable()
-  .transform((value) => value?.toLowerCase() || null);
+/** What a user signs in with. */
+const emailSchema = z.email("Elektron pochta noto'g'ri").max(255, "Ko'pi bilan 255 ta belgi").toLowerCase();
 
 export const profileSchema = z.object({ fullName: fullNameSchema, email: emailSchema });
 
 export const userCreateSchema = profileSchema.extend({
-  username: usernameSchema,
   password: passwordSchema,
   /** Needs ROLE_USER_MANAGE when not empty */
   roleIds: z.array(idSchema).max(100).default([])
@@ -51,7 +40,7 @@ export const userListSchema = pageSchema.extend({
   status: z.enum(USER_STATUSES).optional(),
   /** Role code */
   role: z.string().max(100).optional(),
-  sort: sortSchema(["fullName", "username", "email", "status", "createdAt"]).optional()
+  sort: sortSchema(["fullName", "email", "status", "createdAt"]).optional()
 });
 
 export type UserCreateInput = z.input<typeof userCreateSchema>;

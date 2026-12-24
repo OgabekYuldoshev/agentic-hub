@@ -9,7 +9,6 @@ const ERRORS = {
   ACCESS_DENIED: ["FORBIDDEN", "Bu amal uchun ruxsatingiz yo'q"],
   MISSING_PERMISSIONS: ["FORBIDDEN", "O'zingizda yo'q ruxsatlarni bera yoki ola olmaysiz"],
   NOT_FOUND: ["NOT_FOUND", "Ma'lumot topilmadi"],
-  USERNAME_TAKEN: ["CONFLICT", "Bu login band"],
   EMAIL_TAKEN: ["CONFLICT", "Bu elektron pochta band"],
   ROLE_CODE_TAKEN: ["CONFLICT", "Bu kodli rol mavjud"],
   ROLE_NOT_FOUND: ["NOT_FOUND", "Rol topilmadi"],
@@ -17,7 +16,10 @@ const ERRORS = {
   SYSTEM_ROLE_PROTECTED: ["CONFLICT", "Tizim rolini o'zgartirib yoki o'chirib bo'lmaydi"],
   SUPER_ADMIN_PROTECTED: ["CONFLICT", "SUPER_ADMIN ruxsatlarini o'zgartirib bo'lmaydi"],
   DEFAULT_ROLE_PERMISSIONS: ["CONFLICT", "Standart rolning asosiy ruxsatlarini olib bo'lmaydi"],
-  BOOTSTRAP_ADMIN_PROTECTED: ["CONFLICT", "Bosh administratorni o'chirib, bloklab yoki huquqini olib bo'lmaydi"],
+  BOOTSTRAP_ADMIN_PROTECTED: [
+    "CONFLICT",
+    "Bosh administratorni o'chirib, bloklab, huquqini olib yoki pochtasini o'zgartirib bo'lmaydi"
+  ],
   LAST_SUPER_ADMIN: ["CONFLICT", "Oxirgi faol SUPER_ADMIN huquqini olib bo'lmaydi"],
   SELF_LOCKOUT: ["CONFLICT", "O'zingizni bloklay yoki o'chira olmaysiz"],
   SELF_ROLE_REMOVAL: ["CONFLICT", "O'zingizdan rolni olib tashlay olmaysiz"],
@@ -25,7 +27,17 @@ const ERRORS = {
   INVALID_CURRENT_PASSWORD: ["BAD_REQUEST", "Joriy parol noto'g'ri"],
   TOO_MANY_ATTEMPTS: ["TOO_MANY_REQUESTS", "Urinishlar soni oshib ketdi. Birozdan so'ng qayta urinib ko'ring"],
   FILE_INVALID: ["BAD_REQUEST", "Fayl noto'g'ri yoki qo'llab-quvvatlanmaydi"],
-  FILE_TOO_LARGE: ["PAYLOAD_TOO_LARGE", "Fayl hajmi ruxsat etilganidan katta"]
+  FILE_TOO_LARGE: ["PAYLOAD_TOO_LARGE", "Fayl hajmi ruxsat etilganidan katta"],
+  AI_PROVIDER_NOT_FOUND: ["NOT_FOUND", "Ulanish topilmadi"],
+  AI_PROVIDER_NAME_TAKEN: ["CONFLICT", "Bu nomli ulanish mavjud"],
+  AI_PROVIDER_IN_USE: ["CONFLICT", "Ulanishda modellar bor, avval ularni o'chiring"],
+  AI_BASE_URL_REQUIRED: ["BAD_REQUEST", "Server manzilini kiriting"],
+  AI_KEY_REQUIRED: ["BAD_REQUEST", "API kalitni kiriting"],
+  AI_KEY_UNREADABLE: ["CONFLICT", "Saqlangan API kalitni o'qib bo'lmadi, uni qayta kiriting"],
+  AI_MODEL_NOT_FOUND: ["NOT_FOUND", "Model topilmadi"],
+  AI_MODEL_NAME_TAKEN: ["CONFLICT", "Bu nomli model mavjud"],
+  AI_MODEL_DISABLED: ["CONFLICT", "Model yoki uning ulanishi o'chirib qo'yilgan"],
+  AI_UNAVAILABLE: ["BAD_GATEWAY", "AI server bilan ishlab bo'lmadi"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 
 /** An expected failure with a code clients can branch on. `field` puts the message on that form input. */

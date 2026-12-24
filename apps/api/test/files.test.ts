@@ -8,7 +8,7 @@ let admin: Awaited<ReturnType<TestApp["browser"]>>;
 
 beforeAll(async () => {
   app = await startApp("files");
-  admin = await app.browser(ADMIN.username, ADMIN.password);
+  admin = await app.browser(ADMIN.email, ADMIN.password);
 });
 afterAll(() => app.stop());
 
@@ -18,9 +18,10 @@ function form(content: string | Uint8Array<ArrayBuffer>, name: string, type: str
   return data;
 }
 
-async function newUser(username: string) {
-  await admin.trpc.users.create.mutate({ username, password: "Password1", fullName: username, email: null });
-  return app.browser(username, "Password1");
+async function newUser(name: string) {
+  const email = `${name}@example.com`;
+  await admin.trpc.users.create.mutate({ email, password: "Password1", fullName: name });
+  return app.browser(email, "Password1");
 }
 
 it("stores a file, gives it back as a download, and hides it from others", async () => {

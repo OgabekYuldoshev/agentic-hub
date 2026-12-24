@@ -23,9 +23,8 @@ const { users, roles, userRoles, rolePermissions } = schema;
 
 export interface UserView {
   id: string;
-  username: string;
   fullName: string;
-  email: string | null;
+  email: string;
   status: UserStatus;
   roles: { id: string; code: string; name: string }[];
   createdAt: Date;
@@ -55,7 +54,6 @@ const permissionsOf = (held: HeldRole[]) => held.flatMap((role) => role.permissi
 /** A unique index is the final word on taken names: two requests at once cannot both pass it. */
 export function rethrowUserConflict(error: unknown): never {
   const constraint = violatedConstraint(error);
-  if (constraint === "users_username_key") throw new AppError("USERNAME_TAKEN", { field: "username" });
   if (constraint === "users_email_key") throw new AppError("EMAIL_TAKEN", { field: "email" });
   throw error;
 }
@@ -95,7 +93,6 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
       .orderBy(roles.name);
     return rows.map((row) => ({
       id: row.id,
-      username: row.username,
       fullName: row.fullName,
       email: row.email,
       status: row.status,
@@ -122,7 +119,7 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
     const held = await withPermissions(tx, found);
     // Only a super admin touches a super admin
     if (isSuperAdmin(held) && !actor.isSuperAdmin) throw new AppError("ACCESS_DENIED");
-    return { user, held, entity: { type: "User" as const, id, label: user.username } };
+    return { user, held, entity: { type: "User" as const, id, label: user.email } };
   }
 
   async function resolveRoles(tx: Transaction, ids: string[]): Promise<HeldRole[]> {
@@ -145,28 +142,34 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
     requireHolds(actor, permissionsOf(changed));
   }
 
-  function rejectBootstrapAdmin(username: string) {
-    if (username === options.bootstrapAdmin) throw new AppError("BOOTSTRAP_ADMIN_PROTECTED");
+  function rejectBootstrapAdmin(email: string) {
+    if (email === options.bootstrapAdmin) throw new AppError("BOOTSTRAP_ADMIN_PROTECTED");
   }
 
-  function requireMayLockOut(actor: Actor, target: { user: { id: string; username: string }; held: HeldRole[] }) {
+  /** The next start looks the first administrator up by email: under another one it would create a second. */
+  function requireMayChangeEmail(from: string, to: string) {
+    if (from === options.bootstrapAdmin && to !== from) {
+      throw new AppError("BOOTSTRAP_ADMIN_PROTECTED", { field: "email" });
+    }
+  }
+
+  function requireMayLockOut(actor: Actor, target: { user: { id: string; email: string }; held: HeldRole[] }) {
     if (target.user.id === actor.id) throw new AppError("SELF_LOCKOUT");
     requireHolds(
       actor,
       permissionsOf(target.held).filter((code) => ACCOUNT_RIGHTS.has(code))
     );
-    rejectBootstrapAdmin(target.user.username);
+    rejectBootstrapAdmin(target.user.email);
   }
 
   return {
     get,
+    requireMayChangeEmail,
 
     async list(input: z.output<typeof userListSchema>): Promise<Page<UserView>> {
       const pattern = input.search ? containsPattern(input.search) : null;
       const where = and(
-        pattern
-          ? or(ilike(users.username, pattern), ilike(users.fullName, pattern), ilike(users.email, pattern))
-          : undefined,
+        pattern ? or(ilike(users.fullName, pattern), ilike(users.email, pattern)) : undefined,
         input.status ? eq(users.status, input.status) : undefined,
         input.role
           ? exists(
@@ -203,7 +206,7 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
 
           const [user] = await tx
             .insert(users)
-            .values({ username: input.username, fullName: input.fullName, email: input.email })
+            .values({ fullName: input.fullName, email: input.email })
             .returning({ id: users.id });
           if (!user) throw new Error("The user was not created");
           await setPassword(tx, user.id, input.password);
@@ -211,7 +214,7 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
           await tx.insert(userRoles).values([...roleIds].map((roleId) => ({ userId: user.id, roleId })));
           await recordAudit(tx, actor, {
             action: "USER_CREATED",
-            entity: { type: "User", id: user.id, label: input.username },
+            entity: { type: "User", id: user.id, label: input.email },
             details: { roles: [DEFAULT_ROLE, ...granted.map((role) => role.code)] }
           });
           return user.id;
@@ -223,7 +226,8 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
     async update(actor: Actor, { id, ...changes }: z.output<typeof userUpdateSchema>): Promise<UserView> {
       await db
         .transaction(async (tx) => {
-          const { entity } = await lockTarget(tx, actor, id);
+          const { user, entity } = await lockTarget(tx, actor, id);
+          requireMayChangeEmail(user.email, changes.email);
           await tx.update(users).set(changes).where(eq(users.id, id));
           await recordAudit(tx, actor, { action: "USER_UPDATED", entity, details: changes });
         })
@@ -242,7 +246,7 @@ export function createUsersService(db: Database, options: { bootstrapAdmin: stri
         requireCanChange(actor, [...removed, ...added]);
         if (id === actor.id && removed.length > 0) throw new AppError("SELF_ROLE_REMOVAL");
         if (isSuperAdmin(removed)) {
-          rejectBootstrapAdmin(user.username);
+          rejectBootstrapAdmin(user.email);
           await requireAnotherSuperAdmin(tx, id);
         }
 

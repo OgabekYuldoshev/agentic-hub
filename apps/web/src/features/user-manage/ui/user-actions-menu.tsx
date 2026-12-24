@@ -54,7 +54,7 @@ export function UserActionsMenu({ user, onEdit, onResetPassword }: UserActionsMe
       title: "Foydalanuvchini o'chirish",
       children: (
         <Text size="sm">
-          {user.fullName} (@{user.username}) o'chiriladi. Bu amalni ortga qaytarib bo'lmaydi; vaqtincha cheklash uchun
+          {user.fullName} ({user.email}) o'chiriladi. Bu amalni ortga qaytarib bo'lmaydi; vaqtincha cheklash uchun
           bloklashdan foydalaning.
         </Text>
       ),

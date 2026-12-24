@@ -3,8 +3,8 @@ import { Group, Stack, Text } from "@mantine/core";
 import type { User } from "../model/types.ts";
 import { UserAvatar } from "./user-avatar.tsx";
 
-/** Avatar, full name and login: how a user is shown in lists. */
-export function UserCell({ user }: { user: Pick<User, "fullName" | "username"> }) {
+/** Avatar, full name and email: how a user is shown in lists. */
+export function UserCell({ user }: { user: Pick<User, "fullName" | "email"> }) {
   return (
     <Group gap="sm" wrap="nowrap">
       <UserAvatar user={user} size={34} />
@@ -13,7 +13,7 @@ export function UserCell({ user }: { user: Pick<User, "fullName" | "username"> }
           {user.fullName}
         </Text>
         <Text size="xs" c="dimmed" truncate="end">
-          @{user.username}
+          {user.email}
         </Text>
       </Stack>
     </Group>

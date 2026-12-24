@@ -34,7 +34,7 @@ export function useCreateUser() {
 interface UserEdit {
   id: string;
   /** Omitted when unchanged */
-  profile?: { fullName: string; email: string | null };
+  profile?: { fullName: string; email: string };
   /** Omitted when unchanged */
   roleIds?: string[];
 }

@@ -5,7 +5,7 @@ import { AppError } from "./errors.ts";
 /** The signed-in user with the rights in force right now (read from the database on every request). */
 export interface Actor {
   id: string;
-  username: string;
+  email: string;
   fullName: string;
   sessionId: string;
   roles: readonly string[];

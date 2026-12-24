@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+import { idSchema } from "./common.ts";
+
+/** How the API talks to a provider. `openai-compatible` covers local servers: Ollama, vLLM, LM Studio. */
+export const AI_PROVIDER_KINDS = ["openai-compatible", "anthropic"] as const;
+export type AiProviderKind = (typeof AI_PROVIDER_KINDS)[number];
+
+export const AI_PROMPT_MAX = 4000;
+
+const nameSchema = z.string().trim().min(1, "Nomini kiriting").max(100, "Ko'pi bilan 100 ta belgi");
+
+/** Empty means the provider's own address, which only `anthropic` has. */
+const baseUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "Ko'pi bilan 500 ta belgi")
+  .transform((value) => value.replace(/\/+$/, "") || null)
+  .refine(
+    // No login, query or fragment: paths are appended to it
+    (value) => value === null || (/^https?:\/\/[^\s@?#]+$/i.test(value) && z.url().safeParse(value).success),
+    "Manzil noto'g'ri. Namuna: http://localhost:11434/v1"
+  );
+
+const apiKeySchema = z
+  .string()
+  .trim()
+  .max(500, "Ko'pi bilan 500 ta belgi")
+  // It travels in an HTTP header
+  .regex(/^[\x21-\x7e]*$/, "Kalitda bo'sh joy yoki noto'g'ri belgi bor");
+
+const providerDetails = {
+  name: nameSchema,
+  baseUrl: baseUrlSchema,
+  /** Data leaves the ministry's network. Always true for `anthropic`. */
+  isExternal: z.boolean(),
+  isActive: z.boolean()
+};
+
+export const aiProviderCreateSchema = z
+  .object({
+    ...providerDetails,
+    kind: z.enum(AI_PROVIDER_KINDS),
+    /** Empty means "no key" */
+    apiKey: apiKeySchema
+  })
+  .superRefine((provider, ctx) => {
+    if (provider.kind === "openai-compatible" && provider.baseUrl === null)
+      ctx.addIssue({ code: "custom", path: ["baseUrl"], message: "Server manzilini kiriting" });
+    if (provider.kind === "anthropic" && provider.apiKey === "")
+      ctx.addIssue({ code: "custom", path: ["apiKey"], message: "API kalitni kiriting" });
+  });
+
+/** The kind never changes after creation. */
+export const aiProviderUpdateSchema = z.object({
+  id: idSchema,
+  ...providerDetails,
+  /** Omitted keeps the saved key, empty removes it */
+  apiKey: apiKeySchema.optional()
+});
+
+const modelDetails = {
+  name: nameSchema,
+  /** The provider's own name of the model, e.g. `qwen3.5:9b` */
+  modelId: z.string().trim().min(1, "Modelni kiriting").max(200, "Ko'pi bilan 200 ta belgi"),
+  /** In tokens; null when unknown */
+  contextWindow: z.number().int().min(1, "Musbat son kiriting").max(100_000_000, "Juda katta son").nullable(),
+  supportsTools: z.boolean(),
+  supportsVision: z.boolean(),
+  isActive: z.boolean()
+};
+
+export const aiModelCreateSchema = z.object({
+  providerId: z.uuid("Ulanishni tanlang"),
+  ...modelDetails
+});
+
+/** A model stays with its provider: moving it could send its data to another place unnoticed. */
+export const aiModelUpdateSchema = z.object({ id: idSchema, ...modelDetails });
+
+export const aiModelTrySchema = z.object({
+  id: idSchema,
+  prompt: z.string().trim().min(1, "Savolni kiriting").max(AI_PROMPT_MAX, `Ko'pi bilan ${AI_PROMPT_MAX} ta belgi`)
+});
+
+/** What a trial run streams. `error` comes as an event, after the text that had already arrived. */
+export type AiTryEvent =
+  | { type: "thinking" }
+  | { type: "text"; text: string }
+  | {
+      type: "done";
+      /** The answer was cut at the token limit */
+      truncated: boolean;
+      inputTokens: number | null;
+      outputTokens: number | null;
+      /** Until the first word of the answer; null when there was none */
+      firstTextMs: number | null;
+      totalMs: number;
+    }
+  | { type: "error"; message: string };

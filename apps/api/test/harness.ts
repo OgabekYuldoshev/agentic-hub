@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { createDatabase, migrateDatabase } from "@adliya/db";
-import { createTRPCClient, httpLink } from "@trpc/client";
+import { createTRPCClient, httpBatchStreamLink, httpLink, splitLink } from "@trpc/client";
 import pg from "pg";
 
 import { createApp } from "../src/app.ts";
@@ -11,7 +11,7 @@ import { bootstrapAccess } from "../src/modules/auth/bootstrap.ts";
 import type { AppRouter } from "../src/trpc/router.ts";
 
 const ORIGIN = "http://localhost:5200";
-export const ADMIN = { username: "admin", password: "Admin12345" };
+export const ADMIN = { email: "admin@adliya.uz", password: "Admin12345" };
 
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://adliya:adliya@localhost:5436";
 
@@ -28,14 +28,15 @@ export async function startApp(name: string) {
     WEB_ORIGIN: ORIGIN,
     DATABASE_URL: `${SERVER}/${database}`,
     AUTH_SECRET: "integration-tests-secret-0123456789abcdef",
-    ADMIN_USERNAME: ADMIN.username,
+    ADMIN_EMAIL: ADMIN.email,
     ADMIN_PASSWORD: ADMIN.password,
     S3_ENDPOINT: process.env.S3_ENDPOINT ?? "http://localhost:8336",
     S3_ACCESS_KEY: "adliya",
     S3_SECRET_KEY: "adliya-secret",
     S3_BUCKET: "adliya-agents-test",
     QDRANT_URL: process.env.QDRANT_URL ?? "http://localhost:6336",
-    QDRANT_API_KEY: "adliya-qdrant-dev-key"
+    QDRANT_API_KEY: "adliya-qdrant-dev-key",
+    AI_KEYS_SECRET: "integration-tests-ai-keys-secret-0123456789"
   });
   await migrateDatabase(env.DATABASE_URL, fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url)));
   const { db, pool } = createDatabase(env.DATABASE_URL);
@@ -51,18 +52,18 @@ export async function startApp(name: string) {
     return Promise.resolve(app.fetch(new Request(new URL(path, ORIGIN), { ...init, headers })));
   };
 
-  const signIn = (username: string, password: string, origin?: string) =>
+  const signIn = (email: string, password: string, origin?: string) =>
     send(
-      "/api/auth/sign-in/username",
-      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }) },
+      "/api/auth/sign-in/email",
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) },
       "",
       origin
     );
 
   /** A signed-in browser: a typed tRPC client and plain requests sharing one cookie. */
-  async function browser(username: string, password: string) {
-    const response = await signIn(username, password);
-    if (!response.ok) throw new Error(`Sign-in of ${username} failed: ${response.status} ${await response.text()}`);
+  async function browser(email: string, password: string) {
+    const response = await signIn(email, password);
+    if (!response.ok) throw new Error(`Sign-in of ${email} failed: ${response.status} ${await response.text()}`);
     const cookie = response.headers
       .getSetCookie()
       .map((header) => header.split(";")[0])
@@ -70,15 +71,21 @@ export async function startApp(name: string) {
     return { trpc: client(cookie), request: (path: string, init?: RequestInit) => send(path, init, cookie) };
   }
 
-  const client = (cookie = "") =>
-    createTRPCClient<AppRouter>({
+  const client = (cookie = "") => {
+    const options = {
+      url: `${ORIGIN}/api/trpc`,
+      fetch: (url: unknown, init?: unknown) => send(String(url), init as RequestInit, cookie)
+    };
+    return createTRPCClient<AppRouter>({
       links: [
-        httpLink({
-          url: `${ORIGIN}/api/trpc`,
-          fetch: (url, init) => send(String(url), init as RequestInit, cookie)
+        splitLink({
+          condition: ({ path }) => path === "ai.models.try",
+          true: httpBatchStreamLink(options),
+          false: httpLink(options)
         })
       ]
     });
+  };
 
   return {
     env,

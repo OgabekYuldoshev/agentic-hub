@@ -1,6 +1,6 @@
 # Adliya Agents
 
-Adliya tizimlari uchun AI agentlar platformasi. Hozircha birinchi bosqich tayyor: kirish (login/parol, cookie sessiya), foydalanuvchilar, rollar va ruxsatlar (RBAC).
+Adliya tizimlari uchun AI agentlar platformasi. Hozircha tayyor: kirish (elektron pochta/parol, cookie sessiya), foydalanuvchilar, rollar va ruxsatlar (RBAC), AI modellarni ulash va sinash.
 
 ## Ishga tushirish
 
@@ -12,7 +12,7 @@ pnpm start
 
 Buyruq `.env` ni yaratadi (yo'q bo'lsa), paketlarni o'rnatadi, Postgres :5436, SeaweedFS S3 :8336 va Qdrant :6336 ni ko'taradi, so'ng web (http://localhost:5200) va API (http://localhost:4000) ni ishga tushiradi. `Ctrl+C` web va API ni to'xtatadi, konteynerlar ishlab turadi: ularni `pnpm infra:down` to'xtatadi, ma'lumotlar saqlanadi.
 
-API ishga tushganda migratsiyalarni qo'llaydi, ruxsatlar katalogini bazaga yozadi va administrator yo'q bo'lsa, uni yaratadi: `admin` / `Admin12345` (`.env` dagi `ADMIN_USERNAME`, `ADMIN_PASSWORD`). `NODE_ENV=production` da standart parol, secret va Qdrant kaliti qabul qilinmaydi.
+API ishga tushganda migratsiyalarni qo'llaydi, ruxsatlar katalogini bazaga yozadi va administrator yo'q bo'lsa, uni yaratadi: `admin@adliya.uz` / `Admin12345` (`.env` dagi `ADMIN_EMAIL`, `ADMIN_PASSWORD`). `NODE_ENV=production` da standart parol, secret'lar va Qdrant kaliti qabul qilinmaydi.
 
 ## Buyruqlar
 
@@ -33,7 +33,7 @@ API ishga tushganda migratsiyalarni qo'llaydi, ruxsatlar katalogini bazaga yozad
 ```
 apps/
   api/                Hono + tRPC + Better Auth
-    src/core/         env, xatolar, audit, S3 storage, Qdrant ulanishi, actor
+    src/core/         env, xatolar, audit, S3 storage, Qdrant ulanishi, kalitlarni shifrlash, actor
     src/modules/      har modul: *.service.ts (qoidalar) + *.router.ts (tRPC)
     src/trpc/         signedIn, permitted("CODE") va AppRouter
     src/services.ts   modullar bir-biriga shu yerda ulanadi
@@ -53,8 +53,17 @@ Yangi modul: `contracts/permissions.ts` ga kodlar, `db/src/schema` ga jadvallar,
 - Tizim rollari (`SUPER_ADMIN`, `USER`) o'chirilmaydi; biriktirilgan rol o'chirilmaydi; bosh administrator bloklanmaydi.
 - UI tugmalarni faqat yashiradi, har bir ruxsatni server tekshiradi.
 
+## AI modellar
+
+Ulanish (server yoki bulut xizmati) va uning modellari bazada turadi, admin ularni `/admin/ai` da boshqaradi. Turlari: `openai-compatible` (Ollama, vLLM, LM Studio) va `anthropic` (Claude). Farqini faqat `modules/ai/provider-client.ts` biladi, qolgan kod AI SDK modelini `services.aiModels.resolve(id)` dan oladi.
+
+- API kalit bazada `AI_KEYS_SECRET` bilan shifrlangan, brauzerga qaytmaydi. Secret almashsa, kalitlarni qayta kiritish kerak.
+- Server manzili o'zgarsa, kalit qayta so'raladi; redirect'lar rad etiladi: saqlangan kalit begona serverga ketmaydi.
+- `isExternal` ma'lumot tarmoqdan tashqariga chiqishini bildiradi, Claude uchun doim `true`. O'chirilgan model o'rniga boshqasi avtomatik ishlatilmaydi.
+
 ## Production eslatmalari
 
+- Proxy `/api/trpc` javoblarini buferlamasin (nginx: `proxy_buffering off`), aks holda model javobi oqim bilan chiqmaydi.
 - Web va API bitta origin'da bo'lishi kerak (`/api` ni proxy qiling); `WEB_ORIGIN` shu manzil.
 - `TRUST_PROXY=true` faqat `X-Real-IP` ni o'zi yozadigan proxy ortida.
 - Login urinishlari hisobi xotirada saqlanadi: bir nechta API nusxasi uchun umumiy saqlash joyi kerak.

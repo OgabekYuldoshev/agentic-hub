@@ -1,9 +1,7 @@
-import { USERNAME_PATTERN } from "@adliya/contracts";
 import { type Database, schema } from "@adliya/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { username } from "better-auth/plugins/username";
 import { eq } from "drizzle-orm";
 
 import type { Env } from "../../core/env.ts";
@@ -62,15 +60,7 @@ export function createAuth(db: Database, env: Env): AuthGateway {
           }
         }
       }
-    },
-    plugins: [
-      username({
-        displayUsername: false,
-        minUsernameLength: 3,
-        maxUsernameLength: 50,
-        usernameValidator: (value) => USERNAME_PATTERN.test(value)
-      })
-    ]
+    }
   });
 
   return {

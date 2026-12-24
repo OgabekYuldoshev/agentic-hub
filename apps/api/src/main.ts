@@ -23,7 +23,7 @@ await migrateDatabase(env.DATABASE_URL, migrations);
 const { db, pool } = createDatabase(env.DATABASE_URL);
 pool.on("error", (err) => logger.error({ err }, "Idle database connection failed"));
 const { adminCreated } = await bootstrapAccess(db, env);
-if (adminCreated) logger.info(`Administrator "${env.ADMIN_USERNAME}" created with the password from ADMIN_PASSWORD`);
+if (adminCreated) logger.info(`Administrator "${env.ADMIN_EMAIL}" created with the password from ADMIN_PASSWORD`);
 
 const storage = createStorage(env);
 await storage.ensureBucket();

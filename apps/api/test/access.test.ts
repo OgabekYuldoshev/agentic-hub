@@ -12,7 +12,7 @@ let serial = 0;
 
 beforeAll(async () => {
   app = await startApp("access");
-  admin = await app.browser(ADMIN.username, ADMIN.password);
+  admin = await app.browser(ADMIN.email, ADMIN.password);
 });
 afterAll(() => app.stop());
 
@@ -30,15 +30,14 @@ function makeRole(permissions: Permission[]) {
 async function makeUser(permissions: Permission[] = []) {
   const roleIds = permissions.length > 0 ? [(await makeRole(permissions)).id] : [];
   serial += 1;
-  const username = `user.${serial}`;
+  const email = `user.${serial}@example.com`;
   const user = await admin.trpc.users.create.mutate({
-    username,
     password: PASSWORD,
     fullName: `User ${serial}`,
-    email: `${username}@example.com`,
+    email,
     roleIds
   });
-  return { user, signIn: () => app.browser(username, PASSWORD) };
+  return { user, signIn: () => app.browser(email, PASSWORD) };
 }
 
 const roleByCode = async (code: string) => {
@@ -115,13 +114,16 @@ it("keeps super admins out of reach of everybody else", async () => {
 
   await expectError(trpc.users.setRoles.mutate({ id: user.id, roleIds: [superAdmin.id] }), "ACCESS_DENIED");
   await expectError(trpc.users.resetPassword.mutate({ id, password: "Password9" }), "ACCESS_DENIED");
-  await expectError(trpc.users.update.mutate({ id, fullName: "X", email: null }), "ACCESS_DENIED");
+  await expectError(trpc.users.update.mutate({ id, fullName: "X", email: "x@example.com" }), "ACCESS_DENIED");
   await expectError(trpc.users.remove.mutate({ id }), "ACCESS_DENIED");
   await expectError(trpc.roles.setPermissions.mutate({ id: superAdmin.id, permissions: [] }), "SUPER_ADMIN_PROTECTED");
 });
 
 it("protects the first administrator, one's own account and system roles", async () => {
   const id = await adminId();
+  const moved = { fullName: "Admin", email: "moved@example.com" };
+  await expectError(admin.trpc.users.update.mutate({ id, ...moved }), "BOOTSTRAP_ADMIN_PROTECTED");
+  await expectError(admin.trpc.profile.update.mutate(moved), "BOOTSTRAP_ADMIN_PROTECTED");
   await expectError(admin.trpc.users.remove.mutate({ id }), "SELF_LOCKOUT");
   await expectError(admin.trpc.users.resetPassword.mutate({ id, password: "Password9" }), "SELF_PASSWORD_RESET");
 
@@ -148,20 +150,15 @@ it("needs ROLE_USER_MANAGE to create a user with roles", async () => {
   const role = await makeRole(["USER_CREATE"]);
   const { signIn } = await makeUser(["USER_CREATE"]);
   const { trpc } = await signIn();
-  const input = { username: "with.role", password: PASSWORD, fullName: "With Role", email: null };
+  const input = { email: "with.role@example.com", password: PASSWORD, fullName: "With Role" };
   await expectError(trpc.users.create.mutate({ ...input, roleIds: [role.id] }), "ACCESS_DENIED");
   expect((await trpc.users.create.mutate(input)).roles.map(({ code }) => code)).toEqual(["USER"]);
 });
 
 it("reports taken names ignoring case, on their fields", async () => {
   const { user } = await makeUser();
-  const input = { password: PASSWORD, fullName: "Copy", email: null };
   await expectError(
-    admin.trpc.users.create.mutate({ ...input, username: user.username.toUpperCase() }),
-    "USERNAME_TAKEN"
-  );
-  await expectError(
-    admin.trpc.users.create.mutate({ ...input, username: "copy", email: user.email?.toUpperCase() ?? "" }),
+    admin.trpc.users.create.mutate({ password: PASSWORD, fullName: "Copy", email: user.email.toUpperCase() }),
     "EMAIL_TAKEN"
   );
   await expectError(
@@ -175,9 +172,9 @@ it("blocks at once, and lets back in after unblocking", async () => {
   const { trpc } = await signIn();
   await admin.trpc.users.setBlocked.mutate({ id: user.id, blocked: true });
   await expectError(trpc.profile.me.query(), "UNAUTHENTICATED");
-  expect((await app.signIn(user.username, PASSWORD)).status).toBe(403);
+  expect((await app.signIn(user.email, PASSWORD)).status).toBe(403);
   await admin.trpc.users.setBlocked.mutate({ id: user.id, blocked: false });
-  expect((await app.signIn(user.username, PASSWORD)).status).toBe(200);
+  expect((await app.signIn(user.email, PASSWORD)).status).toBe(200);
 });
 
 it("ends sessions on a password reset and on deletion", async () => {
@@ -185,7 +182,7 @@ it("ends sessions on a password reset and on deletion", async () => {
   const before = await signIn();
   await admin.trpc.users.resetPassword.mutate({ id: user.id, password: "Password9" });
   await expectError(before.trpc.profile.me.query(), "UNAUTHENTICATED");
-  const after = await app.browser(user.username, "Password9");
+  const after = await app.browser(user.email, "Password9");
   await admin.trpc.users.remove.mutate({ id: user.id });
   await expectError(after.trpc.profile.me.query(), "UNAUTHENTICATED");
   await expectError(admin.trpc.users.get.query({ id: user.id }), "NOT_FOUND");
@@ -205,12 +202,12 @@ it("filters, sorts and pages users, taking wildcards literally", async () => {
   const { user } = await makeUser(["USER_READ"]);
   const role = user.roles.find(({ code }) => code !== "USER");
   const list = admin.trpc.users.list;
-  expect((await list.query({ search: user.username })).items.map(({ id }) => id)).toEqual([user.id]);
+  expect((await list.query({ search: user.email })).items.map(({ id }) => id)).toEqual([user.id]);
   expect((await list.query({ search: "%" })).total).toBe(0);
   expect((await list.query({ role: role?.code })).items.map(({ id }) => id)).toEqual([user.id]);
-  const pages = await Promise.all([1, 2].map((page) => list.query({ page, size: 2, sort: "username,asc" })));
-  const names = pages.flatMap(({ items }) => items.map(({ username }) => username));
-  expect(new Set(names).size).toBe(4);
+  const pages = await Promise.all([1, 2].map((page) => list.query({ page, size: 2, sort: "email,asc" })));
+  const emails = pages.flatMap(({ items }) => items.map(({ email }) => email));
+  expect(new Set(emails).size).toBe(4);
 });
 
 it("records who changed what", async () => {
@@ -218,5 +215,5 @@ it("records who changed what", async () => {
   await admin.trpc.users.setBlocked.mutate({ id: user.id, blocked: true });
   const log = (await app.db.select().from(schema.auditLogs)).filter(({ entityId }) => entityId === user.id);
   expect(log.map(({ action }) => action).sort()).toEqual(["USER_BLOCKED", "USER_CREATED"]);
-  expect(log.every(({ actorLabel }) => actorLabel === ADMIN.username)).toBe(true);
+  expect(log.every(({ actorLabel }) => actorLabel === ADMIN.email)).toBe(true);
 });

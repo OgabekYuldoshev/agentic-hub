@@ -15,8 +15,8 @@ export function useLogin() {
 
   return useMutation({
     meta: { silentError: true },
-    mutationFn: async (credentials: { username: string; password: string }) => {
-      const { error } = await authClient.signIn.username(credentials);
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      const { error } = await authClient.signIn.email(credentials);
       if (error) throw new Error(error.message || "Server bilan bog'lanib bo'lmadi");
       // Nothing of a previous user may stay
       queryClient.clear();

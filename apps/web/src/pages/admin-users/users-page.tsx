@@ -32,7 +32,7 @@ export function UsersPage() {
   const can = useCan();
   const canEdit = can({ anyOf: ["USER_UPDATE", "ROLE_USER_MANAGE"] });
   const canFilterByRole = can({ anyOf: ["ROLE_READ", "ROLE_USER_MANAGE"] });
-  const list = useListSearch(["fullName", "email", "status", "createdAt"]);
+  const list = useListSearch(["fullName", "status", "createdAt"]);
   const [filters, setFilters] = useQueryStates({ status: parseAsStringLiteral(USER_STATUSES), role: parseAsString });
   const { drawer, id, open, close } = useDrawerState(DRAWERS);
 
@@ -52,16 +52,6 @@ export function UsersPage() {
 
   const columns: DataTableColumn<User>[] = [
     { key: "user", header: "Foydalanuvchi", sortKey: "fullName", render: (user) => <UserCell user={user} /> },
-    {
-      key: "email",
-      header: "Elektron pochta",
-      sortKey: "email",
-      render: (user) => (
-        <Text size="sm" c={user.email ? undefined : "dimmed"}>
-          {user.email ?? "—"}
-        </Text>
-      )
-    },
     { key: "roles", header: "Rollar", render: (user) => <RoleBadges roles={user.roles} /> },
     { key: "status", header: "Holat", sortKey: "status", render: (user) => <UserStatusBadge status={user.status} /> },
     {
@@ -103,7 +93,7 @@ export function UsersPage() {
         <SearchInput
           value={list.state.search}
           onChange={list.setSearch}
-          placeholder="Ism, login yoki pochta"
+          placeholder="Ism yoki pochta"
           w={{ base: "100%", sm: 260 }}
           aria-label="Qidirish"
         />

@@ -30,6 +30,7 @@ export function createProfileService(db: Database, usersService: UsersService) {
     get,
 
     async update(actor: Actor, input: z.output<typeof profileSchema>): Promise<ProfileView> {
+      usersService.requireMayChangeEmail(actor.email, input.email);
       await db.update(users).set(input).where(eq(users.id, actor.id)).catch(rethrowUserConflict);
       return get(actor);
     },
@@ -46,7 +47,7 @@ export function createProfileService(db: Database, usersService: UsersService) {
         await revokeSessions(tx, actor.id, actor.sessionId);
         await recordAudit(tx, actor, {
           action: "PASSWORD_CHANGED",
-          entity: { type: "User", id: actor.id, label: actor.username }
+          entity: { type: "User", id: actor.id, label: actor.email }
         });
       });
     }

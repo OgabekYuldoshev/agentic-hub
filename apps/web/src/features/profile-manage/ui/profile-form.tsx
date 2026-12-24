@@ -14,7 +14,7 @@ export function ProfileForm() {
   const user = useSessionUser();
   const queryClient = useQueryClient();
   const form = useForm({
-    initialValues: { fullName: user.fullName, email: user.email ?? "" },
+    initialValues: { fullName: user.fullName, email: user.email },
     validate: zodValidator(profileSchema)
   });
   const { mutate, isPending, error } = useMutation(
@@ -22,7 +22,7 @@ export function ProfileForm() {
       meta: { silentError: true },
       onSuccess: async (saved) => {
         queryClient.setQueryData(sessionQuery().queryKey, saved);
-        const values = { fullName: saved.fullName, email: saved.email ?? "" };
+        const values = { fullName: saved.fullName, email: saved.email };
         form.setInitialValues(values);
         form.setValues(values);
         form.resetDirty(values);
@@ -37,12 +37,12 @@ export function ProfileForm() {
     <form onSubmit={form.onSubmit((values) => mutate(values))} noValidate>
       <Stack>
         <FormErrorAlert error={error} />
-        <TextInput label="Login" value={user.username} description="Loginni o'zgartirib bo'lmaydi" disabled />
         <TextInput label="F.I.Sh." required {...form.getInputProps("fullName")} />
         <TextInput
           label="Elektron pochta"
           placeholder="v.aliyev@adliya.uz"
           type="email"
+          required
           {...form.getInputProps("email")}
         />
         <Group justify="flex-end" gap="sm">

@@ -42,6 +42,11 @@ export const router = createBrowserRouter([
                 lazy: async () => ({ Component: (await import("@/pages/admin-roles")).RolesPage })
               },
               {
+                path: `${ROUTES.ai}/:section?`,
+                loader: requirePermission("AI_MODEL_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-ai")).AiPage })
+              },
+              {
                 path: "*",
                 loader: () => {
                   throw new Response(null, { status: 404 });

@@ -13,51 +13,51 @@ beforeAll(async () => {
 afterAll(() => app.stop());
 
 it("signs the default administrator in with an HttpOnly cookie", async () => {
-  const response = await app.signIn("ADMIN", ADMIN.password);
+  const response = await app.signIn(ADMIN.email.toUpperCase(), ADMIN.password);
   expect(response.status).toBe(200);
   const cookie = response.headers.getSetCookie().join();
   expect(cookie).toMatch(/HttpOnly/i);
   expect(cookie).toMatch(/SameSite=Lax/i);
 
-  const me = await (await app.browser(ADMIN.username, ADMIN.password)).trpc.profile.me.query();
+  const me = await (await app.browser(ADMIN.email, ADMIN.password)).trpc.profile.me.query();
   expect(me.roles.map((role) => role.code).sort()).toEqual(["SUPER_ADMIN", "USER"]);
   expect(me.permissions).toContain("ROLE_ASSIGN_PERMISSIONS");
 });
 
-it("refuses anonymous calls, foreign origins and sign-up", async () => {
+it("refuses anonymous calls, foreign origins, sign-up and sign-in by username", async () => {
   await expectError(app.anonymous.profile.me.query(), "UNAUTHENTICATED");
   await expectError(app.anonymous.users.list.query({}), "UNAUTHENTICATED");
-  expect((await app.signIn(ADMIN.username, ADMIN.password, "https://evil.example")).status).toBe(403);
+  expect((await app.signIn(ADMIN.email, ADMIN.password, "https://evil.example")).status).toBe(403);
   expect((await app.send("/api/auth/sign-up/email", { method: "POST" })).status).toBe(404);
+  expect((await app.send("/api/auth/sign-in/username", { method: "POST" })).status).toBe(404);
 });
 
-it("answers alike for a wrong password and an unknown login, then blocks", async () => {
-  const wrong = await app.signIn("nobody", "wrong-password");
-  const admin = await app.signIn(ADMIN.username, "wrong-password");
+it("answers alike for a wrong password and an unknown email, then blocks", async () => {
+  const wrong = await app.signIn("nobody@example.com", "wrong-password");
+  const admin = await app.signIn(ADMIN.email, "wrong-password");
   expect([wrong.status, admin.status]).toEqual([401, 401]);
   expect(await wrong.json()).toEqual(await admin.json());
 
-  for (let attempt = 1; attempt < 10; attempt++) await app.signIn("nobody", "wrong-password");
-  expect((await app.signIn("nobody", "wrong-password")).status).toBe(429);
-  expect((await app.signIn(ADMIN.username, ADMIN.password)).status).toBe(200);
+  for (let attempt = 1; attempt < 10; attempt++) await app.signIn("nobody@example.com", "wrong-password");
+  expect((await app.signIn("nobody@example.com", "wrong-password")).status).toBe(429);
+  expect((await app.signIn(ADMIN.email, ADMIN.password)).status).toBe(200);
 });
 
 it("signs out", async () => {
-  const browser = await app.browser(ADMIN.username, ADMIN.password);
+  const browser = await app.browser(ADMIN.email, ADMIN.password);
   expect((await browser.request("/api/auth/sign-out", { method: "POST" })).status).toBe(200);
   await expectError(browser.trpc.profile.me.query(), "UNAUTHENTICATED");
 });
 
 it("changes the password, keeps this session and ends the others", async () => {
-  const admin = await app.browser(ADMIN.username, ADMIN.password);
+  const admin = await app.browser(ADMIN.email, ADMIN.password);
   await admin.trpc.users.create.mutate({
-    username: "own.password",
+    email: "own@example.com",
     password: "Password1",
-    fullName: "Own",
-    email: null
+    fullName: "Own"
   });
-  const here = await app.browser("own.password", "Password1");
-  const elsewhere = await app.browser("own.password", "Password1");
+  const here = await app.browser("own@example.com", "Password1");
+  const elsewhere = await app.browser("own@example.com", "Password1");
 
   await expectError(
     here.trpc.profile.changePassword.mutate({ currentPassword: "nope", newPassword: "Password2" }),
@@ -66,8 +66,8 @@ it("changes the password, keeps this session and ends the others", async () => {
   await here.trpc.profile.changePassword.mutate({ currentPassword: "Password1", newPassword: "Password2" });
   await here.trpc.profile.me.query();
   await expectError(elsewhere.trpc.profile.me.query(), "UNAUTHENTICATED");
-  expect((await app.signIn("own.password", "Password1")).status).toBe(401);
-  expect((await app.signIn("own.password", "Password2")).status).toBe(200);
+  expect((await app.signIn("own@example.com", "Password1")).status).toBe(401);
+  expect((await app.signIn("own@example.com", "Password2")).status).toBe(200);
 });
 
 it("starts again without touching the administrator's password", async () => {

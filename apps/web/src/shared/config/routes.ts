@@ -3,7 +3,8 @@ export const ROUTES = {
   login: "/login",
   profile: "/profile",
   users: "/admin/users",
-  roles: "/admin/roles"
+  roles: "/admin/roles",
+  ai: "/admin/ai"
 } as const;
 
 /** The login page that comes back to `returnTo` afterwards. */
@@ -15,3 +16,9 @@ export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 
 /** `/profile/security`: a section of one's own account. */
 export const profilePath = (section: ProfileSection = "details") => `${ROUTES.profile}/${section}`;
+
+export const AI_SECTIONS = ["models", "providers"] as const;
+export type AiSection = (typeof AI_SECTIONS)[number];
+
+/** `/admin/ai/providers`: the models agents may use, or the servers behind them. */
+export const aiPath = (section: AiSection = "models") => `${ROUTES.ai}/${section}`;

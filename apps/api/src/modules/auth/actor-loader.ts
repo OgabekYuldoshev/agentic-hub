@@ -12,7 +12,7 @@ export async function loadActor(db: Database, session: { userId: string; session
   const { users, userRoles, roles, rolePermissions } = schema;
   const rows = await db
     .select({
-      username: users.username,
+      email: users.email,
       fullName: users.fullName,
       role: roles.code,
       permission: rolePermissions.permissionCode
@@ -29,7 +29,7 @@ export async function loadActor(db: Database, session: { userId: string; session
   return {
     id: session.userId,
     sessionId: session.sessionId,
-    username: first.username,
+    email: first.email,
     fullName: first.fullName,
     roles: roleCodes,
     // Codes left in the database by a removed module grant nothing
