@@ -30,11 +30,11 @@ export function DocumentActions({ document, canManage, onDeleted }: DocumentActi
     });
 
   return (
-    <Group gap={4} wrap="nowrap" justify="flex-end">
+    <Group gap={6} wrap="nowrap" justify="flex-end">
       {canManage && document.status === "FAILED" && (
         <Tooltip label="Qayta urinish">
           <ActionIcon
-            variant="subtle"
+            variant="light"
             color="gray"
             aria-label={`Qayta urinish: ${document.name}`}
             loading={retrying}
@@ -49,7 +49,7 @@ export function DocumentActions({ document, canManage, onDeleted }: DocumentActi
           component="a"
           href={document.url}
           download
-          variant="subtle"
+          variant="light"
           color="gray"
           aria-label={`Yuklab olish: ${document.name}`}
         >
@@ -58,7 +58,7 @@ export function DocumentActions({ document, canManage, onDeleted }: DocumentActi
       </Tooltip>
       {canManage && (
         <Tooltip label="O'chirish">
-          <ActionIcon variant="subtle" color="red" aria-label={`O'chirish: ${document.name}`} onClick={confirmDelete}>
+          <ActionIcon variant="light" color="red" aria-label={`O'chirish: ${document.name}`} onClick={confirmDelete}>
             <TrashIcon size={18} />
           </ActionIcon>
         </Tooltip>
