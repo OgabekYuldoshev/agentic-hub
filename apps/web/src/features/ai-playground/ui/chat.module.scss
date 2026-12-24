@@ -20,11 +20,6 @@
   flex-shrink: 0;
 }
 
-// Text lines longer than this are hard to read
-.answer {
-  max-width: 50rem;
-}
-
 .welcome {
   flex: 1;
   min-height: 0;
@@ -54,23 +49,24 @@
   transform: translateX(-50%);
 }
 
-.question {
-  align-self: flex-end;
+.bubble {
+  // Text lines longer than 50rem are hard to read
   max-width: min(85%, 50rem);
-  padding: 6px var(--mantine-spacing-sm);
-  background-color: var(--mantine-color-gray-light);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
   border-radius: var(--mantine-radius-lg);
+  overflow-wrap: anywhere;
+}
+
+// The corner on the writer's side is sharper: it shows whose message it is without the colour too
+.question {
+  background-color: var(--mantine-primary-color-light);
+  border-end-end-radius: var(--mantine-radius-xs);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
-.error {
-  overflow-wrap: anywhere;
-}
-
-// Icons have room around them: pulled back, the first one stands under the text
-.actions {
-  margin-left: -4px;
+.answer {
+  background-color: var(--mantine-color-gray-light);
+  border-end-start-radius: var(--mantine-radius-xs);
 }
 
 .composer {

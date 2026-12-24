@@ -7,6 +7,9 @@ import { getErrorMessage } from "@/shared/api";
 export interface ChatTurn {
   key: number;
   prompt: string;
+  askedAt: Date;
+  /** When the answer ended, whole or not */
+  answeredAt?: Date;
   /** Each turn names who answered: it can be changed in the middle of a conversation */
   modelName: string;
   answer: string;
@@ -38,11 +41,13 @@ function applyEvent(turn: ChatTurn, event: AiTryEvent): ChatTurn {
     case "text":
       return { ...turn, status: "writing", answer: turn.answer + event.text };
     case "done":
-      return { ...turn, status: "done", summary: event };
+      return { ...turn, status: "done", answeredAt: new Date(), summary: event };
     default:
-      return { ...turn, status: "failed", error: event.message };
+      return { ...turn, status: "failed", answeredAt: new Date(), error: event.message };
   }
 }
+
+const stopped = (turn: ChatTurn): ChatTurn => ({ ...turn, status: "stopped", answeredAt: new Date() });
 
 /** What the model is reminded of: a turn without an answer would leave two questions in a row, which some refuse. */
 const historyOf = (turns: ChatTurn[]) =>
@@ -68,14 +73,17 @@ export function useConversation() {
       const update = (change: (turn: ChatTurn) => ChatTurn) =>
         setTurns((all) => all.map((turn) => (turn.key === key ? change(turn) : turn)));
 
-      setTurns([...before, { key, prompt, modelName: answerer.name, answer: "", status: "waiting" }]);
+      setTurns([
+        ...before,
+        { key, prompt, askedAt: new Date(), modelName: answerer.name, answer: "", status: "waiting" }
+      ]);
       try {
         const events = await answerer.ask({ history: historyOf(before), prompt }, signal);
         for await (const event of events) update((turn) => applyEvent(turn, event));
-        if (signal.aborted) update((turn) => ({ ...turn, status: "stopped" }));
+        if (signal.aborted) update(stopped);
       } catch (error) {
-        if (signal.aborted) return update((turn) => ({ ...turn, status: "stopped" }));
-        update((turn) => ({ ...turn, status: "failed", error: getErrorMessage(error) }));
+        if (signal.aborted) return update(stopped);
+        update((turn) => ({ ...turn, status: "failed", answeredAt: new Date(), error: getErrorMessage(error) }));
         // For the global handler, which notices a lost session
         throw error;
       }

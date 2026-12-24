@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { ActionIcon, CopyButton, Group, Loader, Stack, Text, Tooltip } from "@mantine/core";
 import { ArrowClockwiseIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import dayjs from "dayjs";
 
 import { Markdown } from "@/shared/ui/markdown";
 
@@ -31,6 +32,14 @@ const PROGRESS: Partial<Record<ChatTurn["status"], string>> = {
   writing: "Yozmoqda…"
 };
 
+function MessageTime({ at }: { at: Date }) {
+  return (
+    <Text component="time" dateTime={at.toISOString()} size="xs" c="dimmed" mx={4}>
+      {dayjs(at).format("DD.MM.YYYY HH:mm")}
+    </Text>
+  );
+}
+
 interface ChatTurnViewProps {
   turn: ChatTurn;
   /** Somebody else answered the turn before */
@@ -43,43 +52,54 @@ interface ChatTurnViewProps {
 export const ChatTurnView = memo(function ChatTurnView({ turn, renamed, onRetry }: ChatTurnViewProps) {
   const progress = PROGRESS[turn.status];
   const measures = measuresOf(turn);
+  // Stopped before the first word: there is nothing to put in one
+  const hasBubble = turn.status !== "stopped" || turn.answer !== "";
 
   return (
-    <Stack gap="sm">
-      <Text size="sm" className={classes.question}>
-        {turn.prompt}
-      </Text>
-      <Stack gap={6} className={classes.answer}>
+    <Stack gap="md">
+      <Stack gap={4} align="flex-end">
+        <Text size="sm" className={`${classes.bubble} ${classes.question}`}>
+          {turn.prompt}
+        </Text>
+        <MessageTime at={turn.askedAt} />
+      </Stack>
+      <Stack gap={4} align="flex-start">
         {renamed && (
           <Text size="xs" c="dimmed">
             {turn.modelName}
           </Text>
         )}
-        {turn.answer && <Markdown text={turn.answer} />}
-        {turn.status === "done" && !turn.answer && (
-          <Text size="sm" c="dimmed">
-            Model matn qaytarmadi
-          </Text>
+        {hasBubble && (
+          <Stack gap={6} className={`${classes.bubble} ${classes.answer}`}>
+            {turn.answer && <Markdown text={turn.answer} />}
+            {turn.status === "done" && !turn.answer && (
+              <Text size="sm" c="dimmed">
+                Model matn qaytarmadi
+              </Text>
+            )}
+            {turn.error && (
+              <Text size="sm" c="red" role="alert">
+                {turn.error}
+              </Text>
+            )}
+            {turn.summary?.truncated && (
+              <Text size="xs" c="orange">
+                Javob token limitida uzildi
+              </Text>
+            )}
+            {progress && (
+              <Group gap="xs">
+                <Loader size="xs" type="dots" />
+                <Text size="xs" c="dimmed" role="status">
+                  {progress}
+                </Text>
+              </Group>
+            )}
+          </Stack>
         )}
-        {turn.error && (
-          <Text size="sm" c="red" role="alert" className={classes.error}>
-            {turn.error}
-          </Text>
-        )}
-        {turn.summary?.truncated && (
-          <Text size="xs" c="orange">
-            Javob token limitida uzildi
-          </Text>
-        )}
-        {progress ? (
-          <Group gap="xs">
-            <Loader size="xs" type="dots" />
-            <Text size="xs" c="dimmed" role="status">
-              {progress}
-            </Text>
-          </Group>
-        ) : (
-          <Group gap={2} className={classes.actions}>
+        {!progress && (
+          <Group gap={2}>
+            {turn.answeredAt && <MessageTime at={turn.answeredAt} />}
             {turn.answer && (
               <CopyButton value={turn.answer}>
                 {({ copied, copy }) => (
