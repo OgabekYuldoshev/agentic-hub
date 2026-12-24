@@ -29,12 +29,28 @@ type AuditAction =
   | "KNOWLEDGE_BASE_DELETED"
   | "KNOWLEDGE_MODEL_CHANGED"
   | "KNOWLEDGE_DOCUMENT_ADDED"
-  | "KNOWLEDGE_DOCUMENT_DELETED";
+  | "KNOWLEDGE_DOCUMENT_DELETED"
+  | "TOOL_SERVER_CREATED"
+  | "TOOL_SERVER_UPDATED"
+  | "TOOL_SERVER_DELETED"
+  | "TOOL_SERVER_SYNCED"
+  | "TOOL_CREATED"
+  | "TOOL_UPDATED"
+  | "TOOL_DELETED";
 
 interface AuditEntry {
   action: AuditAction;
   entity: {
-    type: "User" | "Role" | "AiProvider" | "AiModel" | "Agent" | "KnowledgeBase" | "KnowledgeDocument";
+    type:
+      | "User"
+      | "Role"
+      | "AiProvider"
+      | "AiModel"
+      | "Agent"
+      | "KnowledgeBase"
+      | "KnowledgeDocument"
+      | "ToolServer"
+      | "Tool";
     id: string;
     label: string;
   };

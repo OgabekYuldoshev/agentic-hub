@@ -54,7 +54,23 @@ const ERRORS = {
   KNOWLEDGE_MODEL_NOT_SET: ["CONFLICT", "Bilim bazalari uchun model tanlanmagan"],
   KNOWLEDGE_MODEL_EXTERNAL: ["CONFLICT", "Hujjatlar tashqi serverga yuborilmaydi: ichki ulanishdagi modelni tanlang"],
   KNOWLEDGE_MODEL_IN_USE: ["CONFLICT", "Model bilim bazalari uchun tanlangan, avval ularga boshqa model tanlang"],
-  AI_MODEL_WRONG_PURPOSE: ["CONFLICT", "Bu turdagi model bu ishga yaramaydi"]
+  AI_MODEL_WRONG_PURPOSE: ["CONFLICT", "Bu turdagi model bu ishga yaramaydi"],
+  TOOL_SERVER_NOT_FOUND: ["NOT_FOUND", "Tizim topilmadi"],
+  TOOL_SERVER_NAME_TAKEN: ["CONFLICT", "Bu nomli tizim mavjud"],
+  TOOL_SERVER_IN_USE: ["CONFLICT", "Tizim toollaridan agentlar foydalanyapti, avval ularni agentlardan uzing"],
+  TOOL_SERVER_DISABLED: ["CONFLICT", "Tizim o'chirib qo'yilgan"],
+  TOOL_SERVER_WRONG_KIND: ["CONFLICT", "Bu amal bunday turdagi tizimga to'g'ri kelmaydi"],
+  TOOL_SECRET_REQUIRED: ["BAD_REQUEST", "Kalitni kiriting"],
+  TOOL_SECRET_UNREADABLE: ["CONFLICT", "Saqlangan kalitni o'qib bo'lmadi, uni qayta kiriting"],
+  TOOL_UNAVAILABLE: ["BAD_GATEWAY", "Tizim bilan ishlab bo'lmadi"],
+  TOOL_NOT_FOUND: ["NOT_FOUND", "Tool topilmadi"],
+  TOOL_NAME_TAKEN: ["CONFLICT", "Tizimda bu nomli tool mavjud"],
+  TOOL_IN_USE: ["CONFLICT", "Tooldan agentlar foydalanyapti, avval uni ulardan uzing"],
+  TOOL_CHANGES_DATA: ["CONFLICT", "Ma'lumotni o'zgartiradigan toollar hozircha ishlatilmaydi"],
+  TOOL_NEEDS_INTERNAL_AGENT: ["CONFLICT", "Bu tizim toollari faqat ichki modelda ishlaydigan agentga ulanadi"],
+  TOOL_OUTSIDE_NETWORK: ["CONFLICT", "Faqat ichki agentga tashqi tizim toollari ulanmaydi"],
+  AI_MODEL_WITHOUT_TOOLS: ["CONFLICT", "Agentning modeli tool chaqira olmaydi, boshqa model tanlang"],
+  AI_MODEL_TOOLS_IN_USE: ["CONFLICT", "Bu modeldagi agentlarga toollar ulangan"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 
 /** An expected failure with a code clients can branch on. `field` puts the message on that form input. */

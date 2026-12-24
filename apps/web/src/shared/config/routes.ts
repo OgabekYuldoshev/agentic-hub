@@ -6,7 +6,8 @@ export const ROUTES = {
   roles: "/admin/roles",
   ai: "/admin/ai",
   agents: "/admin/agents",
-  knowledge: "/admin/knowledge"
+  knowledge: "/admin/knowledge",
+  tools: "/admin/tools"
 } as const;
 
 /** The login page that comes back to `returnTo` afterwards. */
@@ -30,6 +31,9 @@ export const agentPath = (id: string) => `${ROUTES.agents}/${id}`;
 
 /** A knowledge base's own page. */
 export const knowledgeBasePath = (id: string) => `${ROUTES.knowledge}/${id}`;
+
+/** A connected system: its tools. */
+export const toolServerPath = (id: string) => `${ROUTES.tools}/${id}`;
 
 /** A document of a knowledge base: its text. */
 export const knowledgeDocumentPath = (baseId: string, id: string) => `${knowledgeBasePath(baseId)}/documents/${id}`;

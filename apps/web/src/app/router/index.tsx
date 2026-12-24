@@ -3,7 +3,14 @@ import { createBrowserRouter } from "react-router";
 import { ErrorPage } from "@/pages/error";
 
 import { onSessionLost } from "@/shared/api";
-import { agentPath, knowledgeBasePath, knowledgeDocumentPath, loginPath, ROUTES } from "@/shared/config/routes.ts";
+import {
+  agentPath,
+  knowledgeBasePath,
+  knowledgeDocumentPath,
+  loginPath,
+  ROUTES,
+  toolServerPath
+} from "@/shared/config/routes.ts";
 import { PageLoader } from "@/shared/ui/page-loader";
 
 import { AuthLayout } from "../layouts/auth-layout.tsx";
@@ -70,6 +77,16 @@ export const router = createBrowserRouter([
                 path: knowledgeDocumentPath(":baseId", ":id"),
                 loader: requirePermission("KNOWLEDGE_READ"),
                 lazy: async () => ({ Component: (await import("@/pages/admin-knowledge")).KnowledgeDocumentPage })
+              },
+              {
+                path: ROUTES.tools,
+                loader: requirePermission("TOOL_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-tools")).ToolServersPage })
+              },
+              {
+                path: toolServerPath(":id"),
+                loader: requirePermission("TOOL_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-tools")).ToolServerPage })
               },
               {
                 path: "*",

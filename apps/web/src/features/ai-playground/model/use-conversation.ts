@@ -4,6 +4,16 @@ import { useMutation } from "@tanstack/react-query";
 
 import { getErrorMessage } from "@/shared/api";
 
+/** One question of an agent to another system. */
+export interface ToolCall {
+  id: string;
+  title: string;
+  serverName: string;
+  input: unknown;
+  /** Undefined while the system has not answered */
+  result?: { ok: boolean; output: string; ms: number };
+}
+
 export interface ChatTurn {
   key: number;
   prompt: string;
@@ -15,7 +25,8 @@ export interface ChatTurn {
   answer: string;
   /** What was found in the knowledge bases; undefined: nothing was searched */
   sources?: KnowledgePassage[];
-  status: "waiting" | "thinking" | "writing" | "done" | "stopped" | "failed";
+  toolCalls: ToolCall[];
+  status: "waiting" | "thinking" | "asking" | "writing" | "done" | "stopped" | "failed";
   summary?: Extract<AiTryEvent, { type: "done" }>;
   error?: string;
 }
@@ -42,6 +53,17 @@ function applyEvent(turn: ChatTurn, event: AiTryEvent): ChatTurn {
       return { ...turn, sources: event.sources };
     case "thinking":
       return { ...turn, status: "thinking" };
+    case "tool-call": {
+      const { callId: id, title, serverName, input } = event;
+      return { ...turn, status: "asking", toolCalls: [...turn.toolCalls, { id, title, serverName, input }] };
+    }
+    case "tool-result": {
+      const { callId, ok, output, ms } = event;
+      const toolCalls = turn.toolCalls.map((call) =>
+        call.id === callId ? { ...call, result: { ok, output, ms } } : call
+      );
+      return { ...turn, toolCalls, status: toolCalls.every(({ result }) => result) ? "waiting" : "asking" };
+    }
     case "text":
       return { ...turn, status: "writing", answer: turn.answer + event.text };
     case "done":
@@ -79,7 +101,7 @@ export function useConversation() {
 
       setTurns([
         ...before,
-        { key, prompt, askedAt: new Date(), modelName: answerer.name, answer: "", status: "waiting" }
+        { key, prompt, askedAt: new Date(), modelName: answerer.name, answer: "", toolCalls: [], status: "waiting" }
       ]);
       try {
         const events = await answerer.ask({ history: historyOf(before), prompt }, signal);

@@ -6,4 +6,5 @@ export * from "./files.ts";
 export * from "./knowledge.ts";
 export * from "./permissions.ts";
 export * from "./roles.ts";
+export * from "./tools.ts";
 export * from "./users.ts";

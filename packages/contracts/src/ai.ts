@@ -31,7 +31,8 @@ const baseUrlSchema = z
     "Manzil noto'g'ri. Namuna: http://localhost:11434/v1"
   );
 
-const apiKeySchema = z
+/** A key or a token as it is typed. Empty means "none". */
+export const secretSchema = z
   .string()
   .trim()
   .max(500, "Ko'pi bilan 500 ta belgi")
@@ -51,7 +52,7 @@ export const aiProviderCreateSchema = z
     ...providerDetails,
     kind: z.enum(AI_PROVIDER_KINDS),
     /** Empty means "no key" */
-    apiKey: apiKeySchema
+    apiKey: secretSchema
   })
   .superRefine((provider, ctx) => {
     if (provider.kind === "openai-compatible" && provider.baseUrl === null)
@@ -65,7 +66,7 @@ export const aiProviderUpdateSchema = z.object({
   id: idSchema,
   ...providerDetails,
   /** Omitted keeps the saved key, empty removes it */
-  apiKey: apiKeySchema.optional()
+  apiKey: secretSchema.optional()
 });
 
 const modelDetails = {
@@ -109,6 +110,9 @@ export type AiTryEvent =
   /** What an agent found in its knowledge bases, in the order the answer cites them: [1], [2]… */
   | { type: "sources"; sources: KnowledgePassage[] }
   | { type: "thinking" }
+  /** An agent asked another system; the answer comes as `tool-result` with the same `callId` */
+  | { type: "tool-call"; callId: string; title: string; serverName: string; input?: unknown }
+  | { type: "tool-result"; callId: string; ok: boolean; output: string; ms: number }
   | { type: "text"; text: string }
   | {
       type: "done";

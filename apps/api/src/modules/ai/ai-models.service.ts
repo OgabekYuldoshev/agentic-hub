@@ -18,7 +18,7 @@ import { accessOf } from "./ai-providers.service.ts";
 import { embeddingModel, languageModel } from "./provider-client.ts";
 import { streamAnswer } from "./stream-answer.ts";
 
-const { agents, aiModels, aiProviders, knowledgeSettings } = schema;
+const { agents, agentTools, aiModels, aiProviders, knowledgeSettings } = schema;
 
 /** Reasoning counts too, and a small local model may reason for long */
 const TRY_MAX_TOKENS = 4096;
@@ -43,6 +43,21 @@ export interface ResolvedModel {
   profile: typeof aiModels.$inferSelect;
   /** What is sent to it leaves the ministry's network */
   isExternal: boolean;
+}
+
+/** Agents that have tools would stop answering. */
+async function requireNoTools(tx: Transaction, modelId: string): Promise<void> {
+  const users = await tx
+    .selectDistinct({ name: agents.name })
+    .from(agents)
+    .innerJoin(agentTools, eq(agentTools.agentId, agents.id))
+    .where(eq(agents.modelId, modelId))
+    .limit(3);
+  if (users.length > 0)
+    throw new AppError("AI_MODEL_TOOLS_IN_USE", {
+      field: "supportsTools",
+      detail: users.map(({ name }) => name).join(", ")
+    });
 }
 
 function explainViolation(error: unknown): never {
@@ -149,6 +164,7 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
         .transaction(async (tx) => {
           const { model, entity } = await lockModel(tx, id);
           if (changes.modelId !== model.modelId) await requireNotForKnowledge(tx, id, "modelId");
+          if (model.supportsTools && !changes.supportsTools) await requireNoTools(tx, id);
           await tx.update(aiModels).set(changes).where(eq(aiModels.id, id));
           await recordAudit(tx, actor, { action: "AI_MODEL_UPDATED", entity, details: changes });
         })

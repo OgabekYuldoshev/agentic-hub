@@ -12,9 +12,24 @@ interface SeenRequest {
 const event = (data: unknown, name?: string) =>
   `${name ? `event: ${name}\n` : ""}data: ${typeof data === "string" ? data : JSON.stringify(data)}\n\n`;
 
+const chunk = (delta: object, finish: string | null = null) =>
+  event({ id: "1", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason: finish }] });
+
+/** Calls the wanted tool once, then repeats what it answered. The model `insistent` calls it for as long as it can. */
+function toolAnswer(body: Record<string, unknown>, { name, input }: { name: string; input: object }): string[] {
+  const last = (body.messages as { role: string; content: unknown }[]).at(-1);
+  const answered = last?.role === "tool";
+  if (!body.tools || (answered && body.model !== "insistent"))
+    return [chunk({ content: `Tool: ${JSON.stringify(last?.content)}` }), chunk({}, "stop"), event("[DONE]")];
+  const call = { index: 0, id: `call-${crypto.randomUUID()}`, type: "function" };
+  return [
+    chunk({ role: "assistant", tool_calls: [{ ...call, function: { name, arguments: JSON.stringify(input) } }] }),
+    chunk({}, "tool_calls"),
+    event("[DONE]")
+  ];
+}
+
 function openAiAnswer(): string[] {
-  const chunk = (delta: object, finish: string | null = null) =>
-    event({ id: "1", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason: finish }] });
   return [
     chunk({ role: "assistant", reasoning_content: "hmm" }),
     chunk({ content: "Assalomu " }),
@@ -56,6 +71,7 @@ function wordVector(text: string): number[] {
 export async function startFakeAiServer() {
   const seen: SeenRequest[] = [];
   const embeddings = { broken: false };
+  const tool: { wanted: { name: string; input: object } | null } = { wanted: null };
   let hungUp: () => void = () => undefined;
   const clientLeft = new Promise<void>((resolve) => {
     hungUp = resolve;
@@ -85,6 +101,7 @@ export async function startFakeAiServer() {
       res.once("close", hungUp);
       return res.write(openAiAnswer()[1]);
     }
+    if (tool.wanted) return res.end(toolAnswer(body, tool.wanted).join(""));
     return res.end((path === "/v1/messages" ? anthropicAnswer() : openAiAnswer()).join(""));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -94,6 +111,8 @@ export async function startFakeAiServer() {
     seen,
     /** Set `broken` to make the embeddings fail */
     embeddings,
+    /** Set `wanted` to have a tool called */
+    tool,
     clientLeft,
     async stop() {
       server.closeAllConnections();

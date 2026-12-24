@@ -17,12 +17,15 @@ import { type Actor, requireHolds } from "../../core/actor.ts";
 import { diff, recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
-import type { AiModelsService } from "../ai/ai-models.service.ts";
+import type { AiModelsService, ResolvedModel } from "../ai/ai-models.service.ts";
 import { streamAnswer } from "../ai/stream-answer.ts";
 import { answerFromPassages } from "../knowledge/grounded-answer.ts";
 import type { Search } from "../knowledge/search.ts";
+import { attachTools, checkTools, limitColumns } from "../tools/agent-tools.ts";
+import type { Toolbox, ToolRunner } from "../tools/toolbox.ts";
 
-const { agentInstructions, agentKnowledgeBases, agents, aiProviders, knowledgeBases } = schema;
+const { agentInstructions, agentKnowledgeBases, agents, agentTools, aiProviders, knowledgeBases, tools, toolServers } =
+  schema;
 const aiModelsTable = schema.aiModels;
 
 const HISTORY_SIZE = 100;
@@ -46,6 +49,15 @@ export interface AgentView extends AgentSummary {
   maxOutputTokens: number;
   /** Where it looks for its answers */
   knowledgeBases: { id: string; name: string; internalOnly: boolean }[];
+  /** What it may ask other systems */
+  tools: {
+    id: string;
+    title: string;
+    serverId: string;
+    serverName: string;
+    /** Otherwise the agent answers without it: closed, gone from its server, or the system is switched off */
+    isUsable: boolean;
+  }[];
 }
 
 /** What people see of an agent they may use: nothing of how it is made. */
@@ -71,9 +83,16 @@ function explainViolation(error: unknown): never {
  * Locks the model's provider against changes until the agent is saved, so that it cannot become external in between
  * (`ai-providers.service.ts` checks the other direction).
  */
-async function lockLocation(tx: Transaction, modelId: string): Promise<{ isExternal: boolean }> {
+async function lockLocation(
+  tx: Transaction,
+  modelId: string
+): Promise<{ isExternal: boolean; supportsTools: boolean }> {
   const [found] = await tx
-    .select({ isExternal: aiProviders.isExternal, purpose: aiModelsTable.purpose })
+    .select({
+      isExternal: aiProviders.isExternal,
+      purpose: aiModelsTable.purpose,
+      supportsTools: aiModelsTable.supportsTools
+    })
     .from(aiModelsTable)
     .innerJoin(aiProviders, eq(aiProviders.id, aiModelsTable.providerId))
     .where(eq(aiModelsTable.id, modelId))
@@ -109,7 +128,14 @@ const summaryOf = ({ agent, model, provider }: AgentRow): AgentSummary => ({
   updatedAt: agent.updatedAt
 });
 
-export function createAgentsService(db: Database, aiModels: Pick<AiModelsService, "resolve">, search: Search) {
+interface Dependencies {
+  db: Database;
+  aiModels: Pick<AiModelsService, "resolve">;
+  search: Search;
+  toolRunner: Pick<ToolRunner, "open">;
+}
+
+export function createAgentsService({ db, aiModels, search, toolRunner }: Dependencies) {
   const selectAgents = () =>
     db
       .select({ agent: agents, model: aiModelsTable, provider: aiProviders })
@@ -121,13 +147,35 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
     const [row] = await selectAgents().where(eq(agents.id, id));
     if (!row) throw new AppError("AGENT_NOT_FOUND");
     const { instructions, version, maxOutputTokens } = row.agent;
-    const bases = await db
-      .select({ id: knowledgeBases.id, name: knowledgeBases.name, internalOnly: knowledgeBases.internalOnly })
-      .from(agentKnowledgeBases)
-      .innerJoin(knowledgeBases, eq(knowledgeBases.id, agentKnowledgeBases.knowledgeBaseId))
-      .where(eq(agentKnowledgeBases.agentId, id))
-      .orderBy(asc(knowledgeBases.name));
-    return { ...summaryOf(row), instructions, version, maxOutputTokens, knowledgeBases: bases };
+    const [bases, attached] = await Promise.all([
+      db
+        .select({ id: knowledgeBases.id, name: knowledgeBases.name, internalOnly: knowledgeBases.internalOnly })
+        .from(agentKnowledgeBases)
+        .innerJoin(knowledgeBases, eq(knowledgeBases.id, agentKnowledgeBases.knowledgeBaseId))
+        .where(eq(agentKnowledgeBases.agentId, id))
+        .orderBy(asc(knowledgeBases.name)),
+      db
+        .select({ tool: tools, server: toolServers })
+        .from(agentTools)
+        .innerJoin(tools, eq(tools.id, agentTools.toolId))
+        .innerJoin(toolServers, eq(toolServers.id, tools.serverId))
+        .where(eq(agentTools.agentId, id))
+        .orderBy(asc(toolServers.name), asc(tools.title))
+    ]);
+    return {
+      ...summaryOf(row),
+      instructions,
+      version,
+      maxOutputTokens,
+      knowledgeBases: bases,
+      tools: attached.map(({ tool, server }) => ({
+        id: tool.id,
+        title: tool.title,
+        serverId: server.id,
+        serverName: server.name,
+        isUsable: tool.access === "READ" && !tool.isMissing && server.isActive
+      }))
+    };
   }
 
   async function lockAgent(tx: Transaction, id: string) {
@@ -163,6 +211,23 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
       await tx
         .insert(agentKnowledgeBases)
         .values(change.added.map((knowledgeBaseId) => ({ agentId: id, knowledgeBaseId })));
+  }
+
+  async function openTools(
+    actor: Actor,
+    ids: string[],
+    { internalOnly, profile }: { internalOnly: boolean; profile: ResolvedModel["profile"] }
+  ): Promise<Toolbox | undefined> {
+    if (ids.length === 0) return undefined;
+    if (!profile.supportsTools) throw new AppError("AI_MODEL_WITHOUT_TOOLS", { field: "toolIds" });
+    requireHolds(actor, ["TOOL_READ"]);
+    const found = await db
+      .select(limitColumns)
+      .from(tools)
+      .innerJoin(toolServers, eq(toolServers.id, tools.serverId))
+      .where(inArray(tools.id, ids));
+    checkTools(ids, found, { internalOnly });
+    return toolRunner.open(ids, profile.contextWindow);
   }
 
   return {
@@ -240,8 +305,10 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
       await db
         .transaction(async (tx) => {
           const { agent, entity } = await lockAgent(tx, id);
-          const { isExternal } = await lockLocation(tx, values.modelId);
+          const { isExternal, supportsTools } = await lockLocation(tx, values.modelId);
           if (agent.internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
+          if (!supportsTools && (await tx.$count(agentTools, eq(agentTools.agentId, id))) > 0)
+            throw new AppError("AI_MODEL_WITHOUT_TOOLS", { field: "modelId" });
           await tx.update(agents).set(values).where(eq(agents.id, id));
           await recordAudit(tx, actor, { action: "AGENT_UPDATED", entity, details: values });
         })
@@ -254,11 +321,14 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
       await db
         .transaction(async (tx) => {
           const { agent, entity } = await lockAgent(tx, id);
-          const { isExternal } = await lockLocation(tx, agent.modelId);
+          const { isExternal, supportsTools } = await lockLocation(tx, agent.modelId);
           if (values.internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "internalOnly" });
-          const { instructions, knowledgeBaseIds, ...limits } = values;
+          const { instructions, knowledgeBaseIds, toolIds: chosenTools, ...limits } = values;
           const baseIds = [...new Set(knowledgeBaseIds)];
+          const toolIds = [...new Set(chosenTools)];
+          if (toolIds.length > 0 && !supportsTools) throw new AppError("AI_MODEL_WITHOUT_TOOLS", { field: "toolIds" });
           await attachKnowledge(tx, actor, id, baseIds, limits.internalOnly);
+          await attachTools(tx, actor, { id, internalOnly: limits.internalOnly }, toolIds);
           const rewritten = instructions !== agent.instructions;
           const version = rewritten ? agent.version + 1 : agent.version;
           await tx
@@ -271,7 +341,7 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
           await recordAudit(tx, actor, {
             action: "AGENT_UPDATED",
             entity,
-            details: { ...limits, knowledgeBaseIds: baseIds, version }
+            details: { ...limits, knowledgeBaseIds: baseIds, toolIds, version }
           });
         })
         .catch(explainViolation);
@@ -281,11 +351,13 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
     /** An agent answers as it is typed now, before it is saved. Nothing of it is stored. */
     async try(
       actor: Actor,
-      { modelId, internalOnly, knowledgeBaseIds, ...question }: z.output<typeof agentTrySchema>,
+      { modelId, internalOnly, knowledgeBaseIds, toolIds: chosenTools, ...typed }: z.output<typeof agentTrySchema>,
       signal: AbortSignal | undefined
     ): Promise<AsyncIterable<AiTryEvent>> {
       const { model, profile, isExternal } = await aiModels.resolve(modelId);
       if (internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
+      const toolIds = [...new Set(chosenTools)];
+      const question = { ...typed, toolbox: await openTools(actor, toolIds, { internalOnly, profile }) };
       const baseIds = [...new Set(knowledgeBaseIds)];
       if (baseIds.length === 0) return streamAnswer(model, question, signal);
 

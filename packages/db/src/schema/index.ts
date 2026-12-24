@@ -5,3 +5,4 @@ export * from "./audit.ts";
 export * from "./auth.ts";
 export * from "./files.ts";
 export * from "./knowledge.ts";
+export * from "./tools.ts";

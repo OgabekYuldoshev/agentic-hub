@@ -15,6 +15,8 @@ import { createKnowledgeModel, type KnowledgeModel } from "./modules/knowledge/k
 import { createSearch } from "./modules/knowledge/search.ts";
 import { createProfileService, type ProfileService } from "./modules/profile/profile.service.ts";
 import { createRolesService, type RolesService } from "./modules/roles/roles.service.ts";
+import { createToolRunner, type ToolRunner } from "./modules/tools/toolbox.ts";
+import { createToolsService, type ToolsService } from "./modules/tools/tools.service.ts";
 import { createUsersService, type UsersService } from "./modules/users/users.service.ts";
 
 export interface Services {
@@ -27,6 +29,8 @@ export interface Services {
   agents: AgentsService;
   knowledge: KnowledgeService;
   knowledgeModel: KnowledgeModel;
+  tools: ToolsService;
+  toolRunner: ToolRunner;
   /** Works in the background from `start()` to `stop()` */
   knowledgeIndexer: Indexer;
 }
@@ -46,6 +50,7 @@ export function createServices({ db, storage, vectors, env, logger }: Dependenci
   const aiModels = createAiModelsService(db, secrets);
   const knowledgeModel = createKnowledgeModel({ db, aiModels, qdrant: vectors, env, logger });
   const search = createSearch(db, knowledgeModel);
+  const toolRunner = createToolRunner(db, secrets);
   const knowledgeIndexer = createIndexer({ db, storage, knowledgeModel, logger });
   return {
     users,
@@ -54,9 +59,11 @@ export function createServices({ db, storage, vectors, env, logger }: Dependenci
     files: createFilesService(db, storage),
     aiProviders: createAiProvidersService(db, secrets),
     aiModels,
-    agents: createAgentsService(db, aiModels, search),
+    agents: createAgentsService({ db, aiModels, search, toolRunner }),
     knowledge: createKnowledgeService({ db, storage, search, indexer: knowledgeIndexer }),
     knowledgeModel,
+    tools: createToolsService(db, secrets),
+    toolRunner,
     knowledgeIndexer
   };
 }

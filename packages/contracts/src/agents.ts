@@ -3,6 +3,7 @@ import { z } from "zod";
 import { conversationSchema } from "./ai.ts";
 import { idSchema, optionalText, pageSchema, sortSchema } from "./common.ts";
 import { AGENT_KNOWLEDGE_BASES_MAX } from "./knowledge.ts";
+import { AGENT_TOOLS_MAX } from "./tools.ts";
 
 /** Only ACTIVE agents are open to people; a DRAFT is still being written, a DISABLED one was taken out of use. */
 export const AGENT_STATUSES = ["DRAFT", "ACTIVE", "DISABLED"] as const;
@@ -34,6 +35,8 @@ const behaviour = {
   knowledgeBaseIds: z
     .array(idSchema)
     .max(AGENT_KNOWLEDGE_BASES_MAX, `Ko'pi bilan ${AGENT_KNOWLEDGE_BASES_MAX} ta baza`),
+  /** What it may ask other systems */
+  toolIds: z.array(idSchema).max(AGENT_TOOLS_MAX, `Ko'pi bilan ${AGENT_TOOLS_MAX} ta tool`),
   /** The longest answer, reasoning included */
   maxOutputTokens: z
     .number("Son kiriting")

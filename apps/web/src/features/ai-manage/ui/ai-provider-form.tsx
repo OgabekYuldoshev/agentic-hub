@@ -11,11 +11,10 @@ import { useForm } from "@mantine/form";
 import { AI_PROVIDER_KIND_LABELS, type AiProvider } from "@/entities/ai-model";
 
 import { getFieldErrors } from "@/shared/api";
-import { zodValidator } from "@/shared/lib";
+import { isLocalAddress, zodValidator } from "@/shared/lib";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { SideDrawerForm } from "@/shared/ui/side-drawer";
 
-import { isLocalAddress } from "../lib/is-local-address.ts";
 import { useCreateAiProvider, useUpdateAiProvider } from "../model/ai-mutations.ts";
 
 const KIND_OPTIONS = AI_PROVIDER_KINDS.map((value) => ({ value, label: AI_PROVIDER_KIND_LABELS[value] }));

@@ -58,6 +58,7 @@ const settings = (input: Partial<Settings> = {}): Settings => ({
   instructions: "Be brief",
   internalOnly: true,
   knowledgeBaseIds: [],
+  toolIds: [],
   maxOutputTokens: 1024,
   ...input
 });
@@ -205,6 +206,7 @@ it("tries an agent that is not saved, by the very rules it will work by", async 
     instructions: "Be brief",
     internalOnly: true,
     knowledgeBaseIds: [],
+    toolIds: [],
     maxOutputTokens: 777
   };
   const conversation = { history: [{ prompt: "One", answer: "Two" }], prompt: "Three" };

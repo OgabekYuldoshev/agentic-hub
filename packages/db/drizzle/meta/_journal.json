@@ -50,6 +50,13 @@
       "when": 1798110560518,
       "tag": "0006_embedding_model",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798113111047,
+      "tag": "0007_tools",
+      "breakpoints": true
     }
   ]
 }

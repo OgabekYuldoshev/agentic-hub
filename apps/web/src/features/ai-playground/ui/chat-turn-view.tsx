@@ -8,6 +8,7 @@ import { Markdown } from "@/shared/ui/markdown";
 import type { ChatTurn } from "../model/use-conversation.ts";
 import classes from "./chat.module.scss";
 import { TurnSources } from "./turn-sources.tsx";
+import { TurnToolCalls } from "./turn-tool-calls.tsx";
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
@@ -30,6 +31,7 @@ function measuresOf({ summary }: ChatTurn): { short: string; full: string } | nu
 const PROGRESS: Partial<Record<ChatTurn["status"], string>> = {
   waiting: "Javob kutilmoqda…",
   thinking: "O'ylamoqda…",
+  asking: "Tizimdan so'ramoqda…",
   writing: "Yozmoqda…"
 };
 
@@ -70,6 +72,7 @@ export const ChatTurnView = memo(function ChatTurnView({ turn, renamed, onRetry 
             {turn.modelName}
           </Text>
         )}
+        {turn.toolCalls.length > 0 && <TurnToolCalls calls={turn.toolCalls} />}
         {hasBubble && (
           <Stack gap={6} className={`${classes.bubble} ${classes.answer}`}>
             {turn.answer && <Markdown text={turn.answer} />}

@@ -53,9 +53,13 @@ export function AgentTrial({ name, draft }: { name: string; draft: AgentDraft })
       </Group>
       {model?.provider.isExternal && !draft.internalOnly && (
         <Alert color="orange" variant="light" radius={0} py={6} icon={<WarningIcon />}>
-          {draft.knowledgeBaseIds.length > 0
-            ? "Savol, ko'rsatma va hujjatlardan topilgan parchalar"
-            : "Savol va ko'rsatma"}{" "}
+          {[
+            "Savol, ko'rsatma",
+            draft.knowledgeBaseIds.length > 0 && "hujjatlardan topilgan parchalar",
+            draft.toolIds.length > 0 && "toollar qaytargan ma'lumot"
+          ]
+            .filter(Boolean)
+            .join(", ")}{" "}
           tashqi serverga yuboriladi. Maxfiy ma'lumot yozmang.
         </Alert>
       )}

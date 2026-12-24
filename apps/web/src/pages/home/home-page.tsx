@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Card, Group, SimpleGrid, Stack, Text, ThemeIcon } from "@mantine/core";
-import { BooksIcon, CpuIcon, RobotIcon, ShieldCheckIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
+import { BooksIcon, CpuIcon, RobotIcon, ShieldCheckIcon, UserIcon, UsersIcon, WrenchIcon } from "@phosphor-icons/react";
 
 import { useCan, useSessionUser } from "@/entities/session";
 
@@ -36,6 +36,13 @@ const SECTIONS = [
     title: "Bilim bazalari",
     text: "Agentlar javob qidiradigan hujjatlar",
     permission: "KNOWLEDGE_READ"
+  },
+  {
+    to: ROUTES.tools,
+    icon: WrenchIcon,
+    title: "Toollar",
+    text: "Agentlar murojaat qiladigan tizimlar",
+    permission: "TOOL_READ"
   },
   {
     to: ROUTES.ai,

@@ -63,7 +63,7 @@ Ulanish (server yoki bulut xizmati) va uning modellari bazada turadi, admin ular
 
 ## Agentlar
 
-Agent = ko'rsatma + model. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, bilim bazalari unga biriktiriladi, MCP ham shunday bo'ladi.
+Agent = ko'rsatma + model. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, bilim bazalari va toollar unga biriktiriladi.
 
 - Yaratish drawer'da: nomi, tavsifi, holati, modeli. Ko'rsatma va cheklovlar agentning o'z sahifasida (`agents.configure`); ko'rsatma yozilmaguncha agent xodimlarga ko'rinmaydi.
 - Ko'rsatmaning har matni `agent_instructions` da versiya bo'lib qoladi. Eskisiga qaytish yangi versiya yaratadi.
@@ -85,6 +85,18 @@ Agentlar javob qidiradigan hujjatlar, `/admin/knowledge` da. Bitta baza bir nech
 - "Faqat ichki" baza faqat `internalOnly` agentga ulanadi. Buni ikkala tomondan ham buzib bo'lmaydi.
 - `KNOWLEDGE_READ` va `KNOWLEDGE_MANAGE` agent ruxsatlaridan alohida. Agentga baza ulash uchun `KNOWLEDGE_READ` ham kerak. Agentdan foydalanuvchi xodim esa hujjat mazmunini javobda ko'radi.
 - Agent ishlatayotgan baza o'chirilmaydi. Skaner qilingan PDF (matnsiz) rad etiladi, OCR hozircha yo'q.
+
+## Toollar
+
+Agentlar javob berishda murojaat qiladigan tizimlar, `/admin/tools` da. Kod `modules/tools` da.
+
+- Ulanish ikki xil. **MCP server** toollar ro'yxatini o'zi beradi ("Toollarni yangilash"), **REST API** da har bir so'rov tool sifatida qo'lda yoziladi (yo'l, parametrlar, tavsif). Model toolni tavsifiga qarab tanlaydi.
+- Har bir tool "O'qiydi" yoki "O'zgartiradi" deb belgilanadi. Agentlar faqat birinchisini ishlatadi. MCP tooli server `readOnlyHint` bergan bo'lsagina ochiq keladi, qolganini administrator ochadi. Server keyin bu belgini qaytarib olsa, tool yopiladi.
+- "Faqat ichki" tizim toollari faqat `internalOnly` agentga ulanadi, bunday agentga esa tashqi tizim ulanmaydi. Buni ikkala tomondan ham buzib bo'lmaydi.
+- Kalit AI ulanishlardagi kabi shifrlanadi, manzil o'zgarsa qayta so'raladi, redirect'lar rad etiladi. Kalit umumiy: tizim savol bergan xodimni bilmaydi, shuning uchun unga faqat kerakli o'qish huquqini bering.
+- Bitta javobda model ko'pi bilan 7 marta tool chaqiradi, so'ng javob yozadi (`stream-answer.ts`). Uzun natija qisqartiriladi (`toolbox.ts`). Xatolik modelga matn bo'lib qaytadi.
+- Tool uchun modelda "Tool" belgisi bo'lishi kerak. Agentga tool ulash uchun `TOOL_READ`, tizimlarni boshqarish va qo'lda sinash uchun `TOOL_MANAGE` kerak.
+- Testlardagi `fake-systems.ts` rasmiy MCP SDK'da yozilgan server va REST API beradi.
 
 ## Production eslatmalari
 

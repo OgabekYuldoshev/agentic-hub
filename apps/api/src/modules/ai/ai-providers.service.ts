@@ -7,6 +7,7 @@ import type { z } from "zod";
 import type { Actor } from "../../core/actor.ts";
 import { recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
+import { originOf } from "../../core/outgoing.ts";
 import type { SecretBox } from "../../core/secret-box.ts";
 import { listProviderModels, type ProviderAccess } from "./provider-client.ts";
 
@@ -35,8 +36,6 @@ export function accessOf(secrets: SecretBox, provider: ProviderRow): ProviderAcc
   if (apiKey === null) throw new AppError("AI_KEY_UNREADABLE");
   return { kind, baseUrl, apiKey };
 }
-
-const originOf = (url: string | null) => (url === null ? null : new URL(url).origin);
 
 /** Claude is a cloud service whatever the form says. */
 const leavesNetwork = (kind: AiProviderKind, isExternal: boolean) => kind === "anthropic" || isExternal;

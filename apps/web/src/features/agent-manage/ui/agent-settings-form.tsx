@@ -7,7 +7,8 @@ import {
   ChatCircleTextIcon,
   ClockCounterClockwiseIcon,
   NotePencilIcon,
-  SlidersHorizontalIcon
+  SlidersHorizontalIcon,
+  WrenchIcon
 } from "@phosphor-icons/react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
@@ -24,14 +25,16 @@ import { INSTRUCTIONS_EXAMPLE } from "../config/instructions-example.ts";
 import { useConfigureAgent } from "../model/agent-mutations.ts";
 import { AgentKnowledgeSection } from "./agent-knowledge-section.tsx";
 import classes from "./agent-settings-form.module.scss";
+import { AgentToolsSection } from "./agent-tools-section.tsx";
 import { InstructionsHistory } from "./instructions-history.tsx";
 
-const TABS = ["instructions", "knowledge", "limits", "trial"] as const;
+const TABS = ["instructions", "knowledge", "tools", "limits", "trial"] as const;
 type Tab = (typeof TABS)[number];
 
 const MENU: SectionNavItem<Tab>[] = [
   { value: "instructions", label: "Ko'rsatma", icon: <NotePencilIcon size={18} />, to: "?tab=instructions" },
   { value: "knowledge", label: "Bilim bazasi", icon: <BooksIcon size={18} />, to: "?tab=knowledge" },
+  { value: "tools", label: "Toollar", icon: <WrenchIcon size={18} />, to: "?tab=tools" },
   { value: "limits", label: "Cheklovlar", icon: <SlidersHorizontalIcon size={18} />, to: "?tab=limits" },
   { value: "trial", label: "Sinash", icon: <ChatCircleTextIcon size={18} />, to: "?tab=trial" }
 ];
@@ -39,14 +42,16 @@ const MENU: SectionNavItem<Tab>[] = [
 interface SettingsValues {
   instructions: string;
   knowledgeBaseIds: string[];
+  toolIds: string[];
   internalOnly: boolean;
   /** Mantine's number input holds "" when empty */
   maxOutputTokens: number | string;
 }
 
-const valuesOf = ({ instructions, knowledgeBases, internalOnly, maxOutputTokens }: Agent): SettingsValues => ({
+const valuesOf = ({ instructions, knowledgeBases, tools, internalOnly, maxOutputTokens }: Agent): SettingsValues => ({
   instructions,
   knowledgeBaseIds: knowledgeBases.map(({ id }) => id),
+  toolIds: tools.map(({ id }) => id),
   internalOnly,
   maxOutputTokens
 });
@@ -80,6 +85,7 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
   const showErrors = (errors: Record<string, ReactNode>) => {
     if (errors.instructions) void setTab("instructions");
     else if (errors.knowledgeBaseIds) void setTab("knowledge");
+    else if (errors.toolIds) void setTab("tools");
     else if (Object.keys(errors).length > 0) void setTab("limits");
   };
 
@@ -169,6 +175,19 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
               {!form.errors.knowledgeBaseIds && <FormErrorAlert error={error} />}
               {actions}
             </AgentKnowledgeSection>
+          )}
+          {tab === "tools" && (
+            <AgentToolsSection
+              attached={agent.tools}
+              internalOnly={form.values.internalOnly}
+              readOnly={!canManage}
+              value={form.values.toolIds}
+              onChange={(ids) => form.setFieldValue("toolIds", ids)}
+              error={form.errors.toolIds}
+            >
+              {!form.errors.toolIds && <FormErrorAlert error={error} />}
+              {actions}
+            </AgentToolsSection>
           )}
           {tab === "limits" && (
             <SectionCard title="Cheklovlar" description="Agent qaysi modellarda ishlashi va qancha yozishi mumkin">

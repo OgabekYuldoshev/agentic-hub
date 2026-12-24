@@ -17,6 +17,7 @@
     "@adliya/contracts": "workspace:*",
     "@adliya/db": "workspace:*",
     "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/mcp": "^2.0.122",
     "@ai-sdk/openai-compatible": "^3.0.112",
     "@aws-sdk/client-s3": "^3.1100.0",
     "@hono/node-server": "^2.1.13",
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@adliya/typescript-config": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@trpc/client": "^11.37.2",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.15.0",

@@ -4,6 +4,7 @@ import { filesRouter } from "../modules/files/files.router.ts";
 import { knowledgeRouter } from "../modules/knowledge/knowledge.router.ts";
 import { profileRouter } from "../modules/profile/profile.router.ts";
 import { rolesRouter } from "../modules/roles/roles.router.ts";
+import { toolsRouter } from "../modules/tools/tools.router.ts";
 import { usersRouter } from "../modules/users/users.router.ts";
 import { router } from "./init.ts";
 
@@ -15,7 +16,8 @@ export const appRouter = router({
   files: filesRouter,
   ai: aiRouter,
   agents: agentsRouter,
-  knowledge: knowledgeRouter
+  knowledge: knowledgeRouter,
+  tools: toolsRouter
 });
 
 export type AppRouter = typeof appRouter;

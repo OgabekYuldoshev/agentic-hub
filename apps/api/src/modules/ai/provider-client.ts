@@ -5,6 +5,7 @@ import { APICallError, type EmbeddingModel, type LanguageModel } from "ai";
 import { z } from "zod";
 
 import { AppError } from "../../core/errors.ts";
+import { strictFetch } from "../../core/outgoing.ts";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1";
 const LIST_TIMEOUT_MS = 10_000;
@@ -15,9 +16,6 @@ export interface ProviderAccess {
   baseUrl: string | null;
   apiKey: string | null;
 }
-
-/** A redirect could carry the key and the prompt to another server. */
-const strictFetch: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
 
 /** The only place that knows the providers apart: everything else works with the AI SDK's `LanguageModel`. */
 export function languageModel({ kind, baseUrl, apiKey }: ProviderAccess, modelId: string): LanguageModel {

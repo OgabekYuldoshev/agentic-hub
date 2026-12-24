@@ -100,7 +100,7 @@ async function person(permissions: Permission[]) {
   return app.browser(email, "Password1");
 }
 
-const settings = { instructions: "Be brief", internalOnly: true, maxOutputTokens: 500 };
+const settings = { instructions: "Be brief", internalOnly: true, toolIds: [] as string[], maxOutputTokens: 500 };
 
 it("makes an uploaded document searchable, in its own base only, and removes every trace of it", async () => {
   const [base, other] = [await makeBase(), await makeBase()];

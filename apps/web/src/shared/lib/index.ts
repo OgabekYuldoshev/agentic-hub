@@ -1,4 +1,5 @@
 export { holdReload } from "./hold-reload.ts";
+export { isLocalAddress } from "./is-local-address.ts";
 export { toLatinSlug } from "./latin-slug.ts";
 export { getSafeRedirect } from "./safe-redirect.ts";
 export { useActiveInView } from "./use-active-in-view.ts";
