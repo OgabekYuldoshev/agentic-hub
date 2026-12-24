@@ -1,0 +1,15 @@
+.zone {
+  padding: var(--mantine-spacing-md);
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+
+  &[data-over] {
+    background-color: var(--mantine-primary-color-light);
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}

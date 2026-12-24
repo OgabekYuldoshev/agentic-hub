@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AI_TRY_HISTORY_MAX, type AiTryEvent } from "@adliya/contracts";
+import { AI_TRY_HISTORY_MAX, type AiTryEvent, type KnowledgePassage } from "@adliya/contracts";
 import { useMutation } from "@tanstack/react-query";
 
 import { getErrorMessage } from "@/shared/api";
@@ -13,6 +13,8 @@ export interface ChatTurn {
   /** Each turn names who answered: it can be changed in the middle of a conversation */
   modelName: string;
   answer: string;
+  /** What was found in the knowledge bases; undefined: nothing was searched */
+  sources?: KnowledgePassage[];
   status: "waiting" | "thinking" | "writing" | "done" | "stopped" | "failed";
   summary?: Extract<AiTryEvent, { type: "done" }>;
   error?: string;
@@ -36,6 +38,8 @@ interface Question {
 
 function applyEvent(turn: ChatTurn, event: AiTryEvent): ChatTurn {
   switch (event.type) {
+    case "sources":
+      return { ...turn, sources: event.sources };
     case "thinking":
       return { ...turn, status: "thinking" };
     case "text":

@@ -11,6 +11,8 @@ const TARGET = 900;
 const MAX = 1200;
 const OVERLAP = 160;
 const HEADING_MAX = 200;
+/** A line this short before the first heading is the title of the document */
+const TITLE_MAX = 100;
 /** About five thousand pages */
 const MAX_CHUNKS = 10_000;
 
@@ -64,6 +66,10 @@ export function chunksOf(blocks: Block[]): Chunk[] {
 
   for (const block of blocks) {
     if (block.isHeading) {
+      if (heading === null && chunks.length === 0 && fresh && text.length <= TITLE_MAX && !/[.\n]/.test(text)) {
+        heading = text;
+        fresh = false;
+      }
       // A chapter directly followed by its first article: both name what comes next
       const parent: string | null = fresh || chunks.at(-1)?.heading === heading ? null : heading;
       close();

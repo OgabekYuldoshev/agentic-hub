@@ -8,24 +8,20 @@ import { type Answerer, useConversation } from "../model/use-conversation.ts";
 import classes from "./chat.module.scss";
 import { Chat } from "./chat.tsx";
 
-type AgentDraft = Pick<ApiInputs["agents"]["try"], "modelId" | "instructions" | "internalOnly" | "maxOutputTokens">;
+type AgentDraft = Omit<ApiInputs["agents"]["try"], "history" | "prompt">;
 
 /** A chat with an agent as its form stands now, saved or not. Each question takes the newest text of the form. */
 export function AgentTrial({ name, draft }: { name: string; draft: AgentDraft }) {
   const conversation = useConversation();
   const { data: models = [] } = useQuery(trpc.ai.models.list.queryOptions());
   const model = models.find(({ id }) => id === draft.modelId);
-  const { modelId, instructions, internalOnly, maxOutputTokens } = draft;
 
   const answerer: Answerer | null =
-    model && instructions.trim()
+    model && draft.instructions.trim()
       ? {
           name: `${name} · ${model.name}`,
           ask: (question, signal) =>
-            trpcClient.agents.try.mutate(
-              { modelId, instructions, internalOnly, maxOutputTokens, ...question },
-              { signal, context: STREAMED }
-            )
+            trpcClient.agents.try.mutate({ ...draft, ...question }, { signal, context: STREAMED })
         }
       : null;
 
@@ -55,9 +51,12 @@ export function AgentTrial({ name, draft }: { name: string; draft: AgentDraft })
           </ActionIcon>
         </Tooltip>
       </Group>
-      {model?.provider.isExternal && !internalOnly && (
+      {model?.provider.isExternal && !draft.internalOnly && (
         <Alert color="orange" variant="light" radius={0} py={6} icon={<WarningIcon />}>
-          Savol va ko'rsatma tashqi serverga yuboriladi. Maxfiy ma'lumot yozmang.
+          {draft.knowledgeBaseIds.length > 0
+            ? "Savol, ko'rsatma va hujjatlardan topilgan parchalar"
+            : "Savol va ko'rsatma"}{" "}
+          tashqi serverga yuboriladi. Maxfiy ma'lumot yozmang.
         </Alert>
       )}
       <Chat

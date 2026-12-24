@@ -8,17 +8,20 @@ const LIST_ITEM = /^(?:[-–—•▪*]\s|\(?\d{1,3}[.)]\s|\(?\p{L}[.)]\s)/u;
 /** Page numbers aside, a header or footer reads the same on every page. */
 const shapeOf = (line: string) => line.replace(/\d+/g, "#");
 
+/** A header or footer takes up to so many lines at either end of a page */
+const EDGE_LINES = 2;
+
 /** Lines repeated at the edge of most pages would otherwise end up in the middle of sentences. */
 function withoutRunningTitles(pages: string[][]): string[][] {
+  const isEdge = (index: number, count: number) => index < EDGE_LINES || index >= count - EDGE_LINES;
   const seen = new Map<string, number>();
-  for (const lines of pages)
-    for (const shape of new Set([lines[0], lines.at(-1)].flatMap((line) => (line ? [shapeOf(line)] : []))))
-      seen.set(shape, (seen.get(shape) ?? 0) + 1);
-  const repeated = (line: string) =>
-    /^[-–\s]*\d+[-–\s]*$/.test(line) || (pages.length >= 4 && (seen.get(shapeOf(line)) ?? 0) > pages.length / 2);
-  return pages.map((lines) =>
-    lines.filter((line, index) => !((index === 0 || index === lines.length - 1) && repeated(line)))
-  );
+  for (const lines of pages) {
+    const edges = lines.filter((_, index) => isEdge(index, lines.length));
+    for (const shape of new Set(edges.map(shapeOf))) seen.set(shape, (seen.get(shape) ?? 0) + 1);
+  }
+  const isRunning = (line: string) =>
+    /^[-–\s]*\d+[-–\s]*$/.test(line) || (pages.length >= 3 && (seen.get(shapeOf(line)) ?? 0) > pages.length / 2);
+  return pages.map((lines) => lines.filter((line, index) => !(isEdge(index, lines.length) && isRunning(line))));
 }
 
 /** A PDF knows only lines: joins those that are one paragraph. */

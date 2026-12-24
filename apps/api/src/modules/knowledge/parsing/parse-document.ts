@@ -15,8 +15,9 @@ const workerUrl = existsSync(bundled) ? bundled : new URL("./parse.worker.ts", i
  * Reads a file and cuts it into pieces in a thread of its own: a big PDF does not hold up the API, and a file made to
  * eat all the memory or never end takes down only that thread.
  */
-export function parseDocument(task: ParseTask): Promise<ParseResult> {
+export function parseDocument(task: ParseTask, signal?: AbortSignal): Promise<ParseResult> {
   return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
     const worker = new Worker(workerUrl, {
       workerData: task,
       resourceLimits: { maxOldGenerationSizeMb: MEMORY_MB },
@@ -26,8 +27,11 @@ export function parseDocument(task: ParseTask): Promise<ParseResult> {
     });
     const tooHeavy = () => new UnreadableDocumentError("Hujjatni o'qib bo'lmadi: u juda katta yoki murakkab");
     const timer = setTimeout(() => finish(() => reject(tooHeavy())), TIMEOUT_MS);
+    const abort = () => finish(() => reject(signal?.reason));
+    signal?.addEventListener("abort", abort, { once: true });
     const finish = (settle: () => void) => {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
       settle();
       void worker.terminate();
     };

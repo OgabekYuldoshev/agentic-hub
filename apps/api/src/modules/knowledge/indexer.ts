@@ -86,15 +86,15 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
   const ours = ({ id, runId }: Document) =>
     and(eq(knowledgeDocuments.id, id), eq(knowledgeDocuments.runId, runId ?? ""));
 
-  async function read({ storageKey, name }: Document) {
+  async function read({ storageKey, name }: Document, signal: AbortSignal) {
     const body = await storage.get(storageKey);
     if (!body) throw new UnreadableDocumentError("Fayl omborda topilmadi, uni qayta yuklang");
     const data = new Uint8Array(await new Response(body).arrayBuffer());
-    return parseDocument({ data, extension: extname(name).toLowerCase() as KnowledgeFileExtension });
+    return parseDocument({ data, extension: extname(name).toLowerCase() as KnowledgeFileExtension }, signal);
   }
 
   async function process(document: Document, signal: AbortSignal): Promise<void> {
-    const { chunks, pageCount, unreadPages } = await read(document);
+    const { chunks, pageCount, unreadPages } = await read(document, signal);
     const rows = chunks.map((chunk, position) => ({ id: randomUUID(), documentId: document.id, position, ...chunk }));
 
     // What an earlier run left would take places in the search

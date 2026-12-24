@@ -63,13 +63,27 @@ Ulanish (server yoki bulut xizmati) va uning modellari bazada turadi, admin ular
 
 ## Agentlar
 
-Agent = ko'rsatma + model. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, bilim bazasi va MCP ham unga biriktiriladi.
+Agent = ko'rsatma + model. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, bilim bazalari unga biriktiriladi, MCP ham shunday bo'ladi.
 
 - Yaratish drawer'da: nomi, tavsifi, holati, modeli. Ko'rsatma va cheklovlar agentning o'z sahifasida (`agents.configure`); ko'rsatma yozilmaguncha agent xodimlarga ko'rinmaydi.
 - Ko'rsatmaning har matni `agent_instructions` da versiya bo'lib qoladi. Eskisiga qaytish yangi versiya yaratadi.
 - `internalOnly` agentga tashqi modelni ulab bo'lmaydi, u ishlatayotgan ulanishni ham "Tashqi" qilib bo'lmaydi.
 - `AGENT_USE` ruxsati bor xodim hamma `ACTIVE` agentdan foydalanadi (`agents.available`), ko'rsatmasi berilmaydi. Sozlamalarni ko'rish alohida: `AGENT_READ`.
 - Agent ishlatayotgan model o'chirilmaydi.
+
+## Bilim bazalari
+
+Agentlar javob qidiradigan hujjatlar, `/admin/knowledge` da. Bitta baza bir nechta agentga, bitta agentga bir nechta baza ulanadi. Kod `modules/knowledge` da.
+
+1. Yuklash (PDF, .docx, .txt, .md): asl fayl SeaweedFS'ga, yozuvi `knowledge_documents` ga tushadi. Shu jadvalning o'zi navbat.
+2. `indexer.ts` fonda navbatdagi hujjatni alohida thread'da o'qiydi, modda va bo'limlar bo'yicha bo'laklaydi, vektorini Qdrant'ga, matnini `knowledge_chunks` ga yozadi. Jarayon to'xtasa, hujjat navbatga qaytadi; embedding server ishlamasa, yarim soatcha qayta uriniladi, keyin "Xatolik".
+3. Savol kelganda `search.ts` faqat ruxsat etilgan bazalardan eng yaqin 6 ta parchani topadi, `grounded-answer.ts` ularni modelga beradi. Javob manbalarni [1] ko'rinishida ko'rsatadi. "Topilmasa, taxmin qilma" qoidasi ko'rsatmada berilgan, kafolat emas.
+
+- Embedding modeli hamma baza uchun bitta va `.env` da (`EMBEDDINGS_*`), chunki har bir hujjat undan o'tadi: server vazirlik tarmog'i ichida bo'lishi shart. Lokal: `ollama pull bge-m3`. Model almashsa, hujjatlar o'zi qayta ishlanadi; eski Qdrant kolleksiyasini qo'lda o'chirish kerak.
+- Kirillcha o'zbek matni vektorga aylantirishdan oldin lotinga o'giriladi (`search-text.ts`): bge-m3 lotinchani ancha yaxshi topadi. Bo'laklash yoki shu qoida o'zgarsa, `vector-index.ts` dagi `FORMAT` ni oshiring.
+- "Faqat ichki" baza faqat `internalOnly` agentga ulanadi. Buni ikkala tomondan ham buzib bo'lmaydi.
+- `KNOWLEDGE_READ` va `KNOWLEDGE_MANAGE` agent ruxsatlaridan alohida. Agentga baza ulash uchun `KNOWLEDGE_READ` ham kerak. Agentdan foydalanuvchi xodim esa hujjat mazmunini javobda ko'radi.
+- Agent ishlatayotgan baza o'chirilmaydi. Skaner qilingan PDF (matnsiz) rad etiladi, OCR hozircha yo'q.
 
 ## Production eslatmalari
 

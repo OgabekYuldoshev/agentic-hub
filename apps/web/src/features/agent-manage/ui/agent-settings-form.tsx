@@ -3,6 +3,7 @@ import { AGENT_INSTRUCTIONS_MAX, AGENT_OUTPUT_TOKENS, agentConfigureSchema } fro
 import { Button, Group, NumberInput, Switch, Textarea } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import {
+  BooksIcon,
   ChatCircleTextIcon,
   ClockCounterClockwiseIcon,
   NotePencilIcon,
@@ -21,27 +22,31 @@ import { SideDrawer } from "@/shared/ui/side-drawer";
 
 import { INSTRUCTIONS_EXAMPLE } from "../config/instructions-example.ts";
 import { useConfigureAgent } from "../model/agent-mutations.ts";
+import { AgentKnowledgeSection } from "./agent-knowledge-section.tsx";
 import classes from "./agent-settings-form.module.scss";
 import { InstructionsHistory } from "./instructions-history.tsx";
 
-const TABS = ["instructions", "limits", "trial"] as const;
+const TABS = ["instructions", "knowledge", "limits", "trial"] as const;
 type Tab = (typeof TABS)[number];
 
 const MENU: SectionNavItem<Tab>[] = [
   { value: "instructions", label: "Ko'rsatma", icon: <NotePencilIcon size={18} />, to: "?tab=instructions" },
+  { value: "knowledge", label: "Bilim bazasi", icon: <BooksIcon size={18} />, to: "?tab=knowledge" },
   { value: "limits", label: "Cheklovlar", icon: <SlidersHorizontalIcon size={18} />, to: "?tab=limits" },
   { value: "trial", label: "Sinash", icon: <ChatCircleTextIcon size={18} />, to: "?tab=trial" }
 ];
 
 interface SettingsValues {
   instructions: string;
+  knowledgeBaseIds: string[];
   internalOnly: boolean;
   /** Mantine's number input holds "" when empty */
   maxOutputTokens: number | string;
 }
 
-const valuesOf = ({ instructions, internalOnly, maxOutputTokens }: Agent): SettingsValues => ({
+const valuesOf = ({ instructions, knowledgeBases, internalOnly, maxOutputTokens }: Agent): SettingsValues => ({
   instructions,
+  knowledgeBaseIds: knowledgeBases.map(({ id }) => id),
   internalOnly,
   maxOutputTokens
 });
@@ -74,6 +79,7 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
   /** A message in a closed section would not be seen */
   const showErrors = (errors: Record<string, ReactNode>) => {
     if (errors.instructions) void setTab("instructions");
+    else if (errors.knowledgeBaseIds) void setTab("knowledge");
     else if (Object.keys(errors).length > 0) void setTab("limits");
   };
 
@@ -117,13 +123,13 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
       active={tab}
       label="Agent bo'limlari"
     >
-      {(tab === "instructions" || tab === "limits") && (
+      {tab !== "trial" && (
         <form
           onSubmit={form.onSubmit(submit, showErrors)}
           noValidate
           className={tab === "instructions" ? classes.screen : undefined}
         >
-          {tab === "instructions" ? (
+          {tab === "instructions" && (
             <SectionCard
               title="Ko'rsatma"
               description="Agent kimligi, nimaga javob berishi va nimaga bermasligi"
@@ -150,7 +156,21 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
               />
               {actions}
             </SectionCard>
-          ) : (
+          )}
+          {tab === "knowledge" && (
+            <AgentKnowledgeSection
+              attached={agent.knowledgeBases}
+              readOnly={!canManage}
+              value={form.values.knowledgeBaseIds}
+              onChange={(ids) => form.setFieldValue("knowledgeBaseIds", ids)}
+              error={form.errors.knowledgeBaseIds}
+            >
+              {/* The select shows an error of its own */}
+              {!form.errors.knowledgeBaseIds && <FormErrorAlert error={error} />}
+              {actions}
+            </AgentKnowledgeSection>
+          )}
+          {tab === "limits" && (
             <SectionCard title="Cheklovlar" description="Agent qaysi modellarda ishlashi va qancha yozishi mumkin">
               <FormErrorAlert error={error} />
               <Switch

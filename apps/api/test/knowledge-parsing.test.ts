@@ -9,7 +9,7 @@ import { makePdf } from "./pdf.ts";
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 it("reads a PDF by pages: joins lines, drops running titles, starts a piece at every article", async () => {
-  const page = (number: number, lines: string[]) => ["Oila kodeksi", ...lines, String(number)];
+  const page = (number: number, lines: string[]) => ["Oila kodeksi", ...lines, "Rasmiy nashr", String(number)];
   const data = makePdf([
     page(1, ["14-modda. Nikoh yoshi", "Nikoh yoshi erkaklar va ayollar uchun o'n", "sakkiz yosh etib belgilanadi."]),
     page(2, ["Uzrli sabablar bo'lsa, yosh ko'pi bilan bir yilga kamay-", "tirilishi mumkin."]),
@@ -80,6 +80,15 @@ it("names an article together with its chapter", () => {
   const text = (value: string) => ({ page: null, isHeading: false, text: value });
   const chunks = chunksOf([heading("1-bob"), heading("1-modda"), text("A."), heading("2-modda"), text("B.")]);
   expect(chunks.map((chunk) => chunk.heading)).toEqual(["1-bob › 1-modda", "2-modda"]);
+});
+
+it("takes a lone first line for the title, not for a piece of its own", () => {
+  const block = { page: 1, isHeading: false };
+  const article = { ...block, isHeading: true, text: "1-modda" };
+  expect(chunksOf([{ ...block, text: "Oila kodeksi" }, article, { ...block, text: "A." }])).toEqual([
+    { page: 1, heading: "Oila kodeksi › 1-modda", text: "A." }
+  ]);
+  expect(chunksOf([{ ...block, text: "Kirish so'zi." }, article, { ...block, text: "A." }])).toHaveLength(2);
 });
 
 it("writes Uzbek Cyrillic in Latin for the search and leaves Russian alone", () => {
