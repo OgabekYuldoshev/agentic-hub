@@ -7,6 +7,10 @@ export const AI_PROVIDER_KINDS = ["openai-compatible", "anthropic"] as const;
 export type AiProviderKind = (typeof AI_PROVIDER_KINDS)[number];
 
 export const AI_PROMPT_MAX = 4000;
+/** Questions with their answers that go along with a new question */
+export const AI_TRY_HISTORY_MAX = 20;
+/** More than a trial answer can hold at its token limit */
+const AI_ANSWER_MAX = 50_000;
 
 const nameSchema = z.string().trim().min(1, "Nomini kiriting").max(100, "Ko'pi bilan 100 ta belgi");
 
@@ -80,6 +84,13 @@ export const aiModelUpdateSchema = z.object({ id: idSchema, ...modelDetails });
 
 export const aiModelTrySchema = z.object({
   id: idSchema,
+  /** How the model should behave; empty means "no instructions" */
+  instructions: z.string().trim().max(AI_PROMPT_MAX, `Ko'pi bilan ${AI_PROMPT_MAX} ta belgi`).default(""),
+  /** The conversation so far, oldest first: the server keeps none of it */
+  history: z
+    .array(z.object({ prompt: z.string().min(1).max(AI_PROMPT_MAX), answer: z.string().min(1).max(AI_ANSWER_MAX) }))
+    .max(AI_TRY_HISTORY_MAX)
+    .default([]),
   prompt: z.string().trim().min(1, "Savolni kiriting").max(AI_PROMPT_MAX, `Ko'pi bilan ${AI_PROMPT_MAX} ta belgi`)
 });
 

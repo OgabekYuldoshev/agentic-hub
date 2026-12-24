@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Badge, Button, Group, Stack, Text } from "@mantine/core";
-import { PlusIcon } from "@phosphor-icons/react";
+import { ChatCircleTextIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
-import { AiModelActionsMenu, AiModelForm, AiModelTrial } from "@/features/ai-manage";
+import { AiModelActionsMenu, AiModelForm } from "@/features/ai-manage";
+import { AiPlayground, useAiChat } from "@/features/ai-playground";
 
 import { AiActiveBadge, AiLocationBadge, type AiModel } from "@/entities/ai-model";
 import { useCan } from "@/entities/session";
@@ -14,13 +15,16 @@ import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { SideDrawer } from "@/shared/ui/side-drawer";
 
-const TITLES = { create: "Yangi model", edit: "Modelni tahrirlash", try: "Modelni sinash" };
+import classes from "./models-section.module.scss";
+
 const DRAWERS = ["create", "edit", "try"] as const;
 
 /** `tabs` share a row with the section's own button. */
 export function ModelsSection({ tabs }: { tabs: ReactNode }) {
   const canManage = useCan()("AI_MODEL_MANAGE");
   const { drawer, id, open, close } = useDrawerState(DRAWERS);
+  // Here and not in the drawer: closing it does not lose the conversation
+  const chat = useAiChat();
   const { data: models, isPending, error } = useQuery(trpc.ai.models.list.queryOptions());
   const chosen = models?.find((model) => model.id === id);
   const edit = (model: AiModel) => open("edit", model.id);
@@ -78,7 +82,7 @@ export function ModelsSection({ tabs }: { tabs: ReactNode }) {
       width: 48,
       align: "right",
       interactive: true,
-      render: (model) => <AiModelActionsMenu model={model} onEdit={edit} onTry={(target) => open("try", target.id)} />
+      render: (model) => <AiModelActionsMenu model={model} onEdit={edit} />
     });
   }
 
@@ -87,9 +91,14 @@ export function ModelsSection({ tabs }: { tabs: ReactNode }) {
       <Group justify="space-between" gap="sm">
         {tabs}
         {canManage && (
-          <Button leftSection={<PlusIcon />} onClick={() => open("create")}>
-            Qo'shish
-          </Button>
+          <Group gap="xs">
+            <Button variant="default" leftSection={<ChatCircleTextIcon />} onClick={() => open("try")}>
+              Sinash
+            </Button>
+            <Button leftSection={<PlusIcon />} onClick={() => open("create")}>
+              Qo'shish
+            </Button>
+          </Group>
         )}
       </Group>
       <FormErrorAlert error={error} />
@@ -102,13 +111,15 @@ export function ModelsSection({ tabs }: { tabs: ReactNode }) {
         empty="Hali model yo'q"
       />
       <SideDrawer
-        opened={canManage && (drawer === "create" || (drawer !== null && chosen !== undefined))}
+        opened={canManage && (drawer === "create" || (drawer === "edit" && chosen !== undefined))}
         onClose={close}
-        title={drawer && TITLES[drawer]}
+        title={drawer === "edit" ? "Modelni tahrirlash" : "Yangi model"}
       >
         {drawer === "create" && <AiModelForm onDone={close} />}
         {drawer === "edit" && chosen && <AiModelForm key={chosen.id} model={chosen} onDone={close} />}
-        {drawer === "try" && chosen && models && <AiModelTrial key={chosen.id} models={models} initialId={chosen.id} />}
+      </SideDrawer>
+      <SideDrawer opened={canManage && drawer === "try"} onClose={close} title="Modelni sinash" size="xl">
+        <div className={classes.chat}>{models && <AiPlayground models={models} chat={chat} />}</div>
       </SideDrawer>
     </Stack>
   );

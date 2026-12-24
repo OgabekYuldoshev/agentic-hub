@@ -143,6 +143,19 @@ it("streams an answer from both kinds of provider", async () => {
   expect(ai.seen.at(-1)).toMatchObject({ path: "/v1/messages", headers: { "x-api-key": GOOD_KEY } });
 });
 
+it("sends the instructions and the conversation so far along with the question", async () => {
+  const { id } = await makeModel((await makeProvider()).id);
+  const history = [{ prompt: "Ismim Vali", answer: "Salom, Vali" }];
+  const input = { id, instructions: "Qisqa javob ber", history, prompt: "Ismim nima?" };
+  for await (const _ of await admin.trpc.ai.models.try.mutate(input));
+  expect(ai.seen.at(-1)?.body.messages).toEqual([
+    { role: "system", content: "Qisqa javob ber" },
+    { role: "user", content: "Ismim Vali" },
+    { role: "assistant", content: "Salom, Vali" },
+    { role: "user", content: "Ismim nima?" }
+  ]);
+});
+
 it("reports a failure of the provider as the last event", async () => {
   const events = await ask((await makeModel((await makeProvider({ apiKey: "wrong" })).id)).id);
   expect(events).toEqual([{ type: "error", message: expect.stringContaining("API kalit noto'g'ri") }]);

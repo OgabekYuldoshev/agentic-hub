@@ -42,7 +42,7 @@ const modelsRouter = router({
   /** Streams: call it through the client's streaming link. A mutation, because it costs tokens. */
   try: permitted("AI_MODEL_MANAGE")
     .input(aiModelTrySchema)
-    .mutation(({ ctx, input, signal }) => ctx.services.aiModels.try(input.id, input.prompt, signal))
+    .mutation(({ ctx, input, signal }) => ctx.services.aiModels.try(input, signal))
 });
 
 export const aiRouter = router({ providers: providersRouter, models: modelsRouter });

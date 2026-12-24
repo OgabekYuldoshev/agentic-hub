@@ -1,6 +1,6 @@
 import { ActionIcon, Menu, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
-import { ChatCircleTextIcon, DotsThreeVerticalIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { DotsThreeVerticalIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
 import type { AiModel } from "@/entities/ai-model";
 
@@ -9,10 +9,9 @@ import { useDeleteAiModel } from "../model/ai-mutations.ts";
 interface AiModelActionsMenuProps {
   model: AiModel;
   onEdit: (model: AiModel) => void;
-  onTry: (model: AiModel) => void;
 }
 
-export function AiModelActionsMenu({ model, onEdit, onTry }: AiModelActionsMenuProps) {
+export function AiModelActionsMenu({ model, onEdit }: AiModelActionsMenuProps) {
   const { mutate: remove } = useDeleteAiModel();
 
   const confirmDelete = () =>
@@ -32,13 +31,6 @@ export function AiModelActionsMenu({ model, onEdit, onTry }: AiModelActionsMenuP
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item
-          leftSection={<ChatCircleTextIcon />}
-          disabled={!model.isActive || !model.provider.isActive}
-          onClick={() => onTry(model)}
-        >
-          Sinash
-        </Menu.Item>
         <Menu.Item leftSection={<PencilSimpleIcon />} onClick={() => onEdit(model)}>
           Tahrirlash
         </Menu.Item>

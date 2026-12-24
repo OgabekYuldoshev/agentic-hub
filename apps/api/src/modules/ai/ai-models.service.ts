@@ -1,4 +1,4 @@
-import type { AiTryEvent, aiModelCreateSchema, aiModelUpdateSchema } from "@adliya/contracts";
+import type { AiTryEvent, aiModelCreateSchema, aiModelTrySchema, aiModelUpdateSchema } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
 import { type LanguageModel, streamText } from "ai";
 import { asc, eq } from "drizzle-orm";
@@ -17,6 +17,8 @@ const { aiModels, aiProviders } = schema;
 const TRY_MAX_TOKENS = 4096;
 /** A local server may first have to load the model into memory */
 const TRY_TIMEOUT_MS = 180_000;
+
+type TryInput = z.output<typeof aiModelTrySchema>;
 
 export interface AiModelView {
   id: string;
@@ -140,17 +142,17 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
       });
     },
 
-    /** One question to a model, answered as a stream. Nothing of it is stored. */
-    async try(id: string, prompt: string, signal: AbortSignal | undefined): Promise<AsyncIterable<AiTryEvent>> {
+    /** The next question of a conversation, answered as a stream. Nothing of it is stored. */
+    async try({ id, ...conversation }: TryInput, signal: AbortSignal | undefined): Promise<AsyncIterable<AiTryEvent>> {
       const { model } = await resolve(id);
-      return answer(model, prompt, signal);
+      return answer(model, conversation, signal);
     }
   };
 }
 
 async function* answer(
   model: LanguageModel,
-  prompt: string,
+  { instructions, history, prompt }: Omit<TryInput, "id">,
   signal: AbortSignal | undefined
 ): AsyncGenerator<AiTryEvent, void> {
   const startedAt = performance.now();
@@ -160,7 +162,14 @@ async function* answer(
 
   const result = streamText({
     model,
-    prompt,
+    instructions: instructions || undefined,
+    messages: [
+      ...history.flatMap((turn) => [
+        { role: "user" as const, content: turn.prompt },
+        { role: "assistant" as const, content: turn.answer }
+      ]),
+      { role: "user", content: prompt }
+    ],
     maxOutputTokens: TRY_MAX_TOKENS,
     // The administrator wants to see the first failure, not wait for repeats of it
     maxRetries: 0,
