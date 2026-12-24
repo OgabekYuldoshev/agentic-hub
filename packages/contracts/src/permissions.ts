@@ -6,7 +6,8 @@ export const PERMISSION_GROUPS = {
   ROLE: "Rollar",
   FILE: "Fayllar",
   AI: "AI modellar",
-  AGENT: "Agentlar"
+  AGENT: "Agentlar",
+  KNOWLEDGE: "Bilim bazalari"
 } as const;
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS;
@@ -33,7 +34,9 @@ export const PERMISSIONS = {
   AI_MODEL_MANAGE: { group: "AI", label: "AI model va ulanishlarni qo'shish, tahrirlash, o'chirish, sinash" },
   AGENT_USE: { group: "AGENT", label: "Agentlardan foydalanish" },
   AGENT_READ: { group: "AGENT", label: "Agentlar sozlamalarini ko'rish" },
-  AGENT_MANAGE: { group: "AGENT", label: "Agent yaratish, tahrirlash, o'chirish, sinash" }
+  AGENT_MANAGE: { group: "AGENT", label: "Agent yaratish, tahrirlash, o'chirish, sinash" },
+  KNOWLEDGE_READ: { group: "KNOWLEDGE", label: "Bilim bazalari va hujjatlarini ko'rish, ulardan qidirish" },
+  KNOWLEDGE_MANAGE: { group: "KNOWLEDGE", label: "Bilim bazasi va hujjatlarni qo'shish, tahrirlash, o'chirish" }
 } as const satisfies Record<string, { group: PermissionGroup; label: string }>;
 
 export type Permission = keyof typeof PERMISSIONS;

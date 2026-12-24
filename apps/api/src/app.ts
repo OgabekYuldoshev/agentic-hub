@@ -11,26 +11,24 @@ import type { Logger } from "pino";
 
 import type { Env } from "./core/env.ts";
 import { AppError } from "./core/errors.ts";
-import type { FileStorage } from "./core/storage.ts";
 import { loadActor } from "./modules/auth/actor-loader.ts";
 import { createAuth } from "./modules/auth/auth.ts";
 import { createAuthRoutes } from "./modules/auth/sign-in.route.ts";
-import { createFileRoutes } from "./modules/files/files.route.ts";
-import { createServices } from "./services.ts";
+import { createDownloadRoutes } from "./modules/files/download.route.ts";
+import type { Services } from "./services.ts";
 import { appRouter } from "./trpc/router.ts";
 
 const MB = 1024 * 1024;
 
 interface Dependencies {
   db: Database;
-  storage: FileStorage;
+  services: Services;
   env: Env;
   logger: Logger;
 }
 
-export function createApp({ db, storage, env, logger }: Dependencies): Hono {
+export function createApp({ db, services, env, logger }: Dependencies): Hono {
   const auth = createAuth(db, env);
-  const services = createServices(db, storage, env);
 
   const tooLarge = (c: Context) => c.json({ code: "PAYLOAD_TOO_LARGE", message: "So'rov hajmi juda katta" }, 413);
   const jsonLimit = bodyLimit({ maxSize: MB, onError: tooLarge });
@@ -58,8 +56,8 @@ export function createApp({ db, storage, env, logger }: Dependencies): Hono {
 
   app.route(
     "/api",
-    createFileRoutes({
-      files: services.files,
+    createDownloadRoutes({
+      sources: { files: services.files.open, "knowledge-documents": services.knowledge.openDocument },
       authenticate: async (headers) => {
         const session = await auth.getSession(headers);
         return session && loadActor(db, session);

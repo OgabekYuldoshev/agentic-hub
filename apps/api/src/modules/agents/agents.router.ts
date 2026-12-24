@@ -36,7 +36,7 @@ export const agentsRouter = router({
   /** Streams: call it through the client's streaming link. */
   try: permitted("AGENT_MANAGE")
     .input(agentTrySchema)
-    .mutation(({ ctx, input, signal }) => ctx.services.agents.try(input, signal)),
+    .mutation(({ ctx, input, signal }) => ctx.services.agents.try(ctx.actor, input, signal)),
   remove: permitted("AGENT_MANAGE")
     .input(byId)
     .mutation(({ ctx, input }) => ctx.services.agents.remove(ctx.actor, input.id))

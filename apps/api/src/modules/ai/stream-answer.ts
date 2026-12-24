@@ -7,7 +7,7 @@ import { describeFailure } from "./provider-client.ts";
 /** A local server may first have to load the model into memory */
 const TIMEOUT_MS = 180_000;
 
-interface Question extends z.output<typeof conversationSchema> {
+export interface Question extends z.output<typeof conversationSchema> {
   /** Empty means "no instructions" */
   instructions: string;
   maxOutputTokens: number;

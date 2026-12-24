@@ -1,7 +1,8 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/main.ts"],
+  // The parser runs in a thread of its own, so it is a file of its own
+  entry: { main: "src/main.ts", "parse.worker": "src/modules/knowledge/parsing/parse.worker.ts" },
   platform: "node",
   format: "esm",
   dts: false,

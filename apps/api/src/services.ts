@@ -1,4 +1,6 @@
 import type { Database } from "@adliya/db";
+import type { QdrantClient } from "@qdrant/js-client-rest";
+import type { Logger } from "pino";
 
 import type { Env } from "./core/env.ts";
 import { createSecretBox } from "./core/secret-box.ts";
@@ -7,6 +9,11 @@ import { type AgentsService, createAgentsService } from "./modules/agents/agents
 import { type AiModelsService, createAiModelsService } from "./modules/ai/ai-models.service.ts";
 import { type AiProvidersService, createAiProvidersService } from "./modules/ai/ai-providers.service.ts";
 import { createFilesService, type FilesService } from "./modules/files/files.service.ts";
+import { createEmbedder } from "./modules/knowledge/embedder.ts";
+import { createIndexer, type Indexer } from "./modules/knowledge/indexer.ts";
+import { createKnowledgeService, type KnowledgeService } from "./modules/knowledge/knowledge.service.ts";
+import { createSearch } from "./modules/knowledge/search.ts";
+import { createVectorIndex } from "./modules/knowledge/vector-index.ts";
 import { createProfileService, type ProfileService } from "./modules/profile/profile.service.ts";
 import { createRolesService, type RolesService } from "./modules/roles/roles.service.ts";
 import { createUsersService, type UsersService } from "./modules/users/users.service.ts";
@@ -19,17 +26,28 @@ export interface Services {
   aiProviders: AiProvidersService;
   aiModels: AiModelsService;
   agents: AgentsService;
+  knowledge: KnowledgeService;
+  /** Works in the background from `start()` to `stop()` */
+  knowledgeIndexer: Indexer;
+}
+
+interface Dependencies {
+  db: Database;
+  storage: FileStorage;
+  vectors: QdrantClient;
+  env: Env;
+  logger: Logger;
 }
 
 /** Where modules are wired together. */
-export function createServices(
-  db: Database,
-  storage: FileStorage,
-  env: Pick<Env, "ADMIN_EMAIL" | "AI_KEYS_SECRET">
-): Services {
+export function createServices({ db, storage, vectors, env, logger }: Dependencies): Services {
   const users = createUsersService(db, { bootstrapAdmin: env.ADMIN_EMAIL });
   const secrets = createSecretBox(env.AI_KEYS_SECRET);
   const aiModels = createAiModelsService(db, secrets);
+  const embedder = createEmbedder(env);
+  const index = createVectorIndex(vectors, env);
+  const search = createSearch(db, embedder, index);
+  const knowledgeIndexer = createIndexer({ db, storage, embedder, index, logger });
   return {
     users,
     roles: createRolesService(db),
@@ -37,6 +55,8 @@ export function createServices(
     files: createFilesService(db, storage),
     aiProviders: createAiProvidersService(db, secrets),
     aiModels,
-    agents: createAgentsService(db, aiModels)
+    agents: createAgentsService(db, aiModels, search),
+    knowledge: createKnowledgeService({ db, storage, search, indexer: knowledgeIndexer }),
+    knowledgeIndexer
   };
 }

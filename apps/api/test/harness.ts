@@ -7,7 +7,9 @@ import { createApp } from "../src/app.ts";
 import { loadEnv } from "../src/core/env.ts";
 import { createLogger } from "../src/core/logger.ts";
 import { createStorage } from "../src/core/storage.ts";
+import { createVectorStore } from "../src/core/vector-store.ts";
 import { bootstrapAccess } from "../src/modules/auth/bootstrap.ts";
+import { createServices } from "../src/services.ts";
 import type { AppRouter } from "../src/trpc/router.ts";
 
 const ORIGIN = "http://localhost:5200";
@@ -16,7 +18,7 @@ export const ADMIN = { email: "admin@adliya.uz", password: "Admin12345" };
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://adliya:adliya@localhost:5436";
 
 /** The real app on a database of its own (made for one test file, dropped after it) and the SeaweedFS of compose. */
-export async function startApp(name: string) {
+export async function startApp(name: string, options: { embeddingsUrl?: string } = {}) {
   const database = `adliya_test_${name}`;
   const maintenance = new pg.Client({ connectionString: `${SERVER}/postgres` });
   await maintenance.connect();
@@ -36,14 +38,28 @@ export async function startApp(name: string) {
     S3_BUCKET: "adliya-agents-test",
     QDRANT_URL: process.env.QDRANT_URL ?? "http://localhost:6336",
     QDRANT_API_KEY: "adliya-qdrant-dev-key",
-    AI_KEYS_SECRET: "integration-tests-ai-keys-secret-0123456789"
+    AI_KEYS_SECRET: "integration-tests-ai-keys-secret-0123456789",
+    // Nothing listens there unless a test brings a server of its own
+    EMBEDDINGS_URL: options.embeddingsUrl ?? "http://127.0.0.1:9/v1",
+    EMBEDDINGS_MODEL: "test-embeddings",
+    EMBEDDINGS_API_KEY: "good-key",
+    KNOWLEDGE_COLLECTION: database
   });
   await migrateDatabase(env.DATABASE_URL, fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url)));
   const { db, pool } = createDatabase(env.DATABASE_URL);
   await bootstrapAccess(db, env);
   const storage = createStorage(env);
   await storage.ensureBucket();
-  const app = createApp({ db, storage, env, logger: createLogger(env) });
+  const logger = createLogger(env);
+  const vectors = createVectorStore(env);
+  const dropVectors = async () => {
+    const { collections } = await vectors.getCollections();
+    const own = collections.filter((collection) => collection.name.startsWith(`${database}_`));
+    await Promise.all(own.map((collection) => vectors.deleteCollection(collection.name)));
+  };
+  await dropVectors();
+  const services = createServices({ db, storage, vectors, env, logger });
+  const app = createApp({ db, services, env, logger });
 
   const send = (path: string, init: RequestInit = {}, cookie = "", origin = ORIGIN) => {
     const headers = new Headers(init.headers);
@@ -90,11 +106,16 @@ export async function startApp(name: string) {
   return {
     env,
     db,
+    storage,
+    vectors,
+    indexer: services.knowledgeIndexer,
     send,
     signIn,
     browser,
     anonymous: client(),
     async stop() {
+      await services.knowledgeIndexer.stop();
+      await dropVectors();
       await pool.end();
       // Not forced: that would cut connections still closing, and Postgres waits a few seconds for them by itself
       await maintenance.query(`drop database if exists ${database}`);

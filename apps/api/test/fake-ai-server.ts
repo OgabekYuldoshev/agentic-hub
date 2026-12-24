@@ -38,12 +38,24 @@ function anthropicAnswer(): string[] {
   ];
 }
 
+/** Texts sharing words are close: enough to tell which passage a question is about. */
+function wordVector(text: string): number[] {
+  const vector = new Array<number>(256).fill(0.001);
+  for (const word of text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []) {
+    let hash = 7;
+    for (const char of word) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 256;
+    vector[hash] = (vector[hash] ?? 0) + 1;
+  }
+  return vector;
+}
+
 /**
  * Speaks just enough of both protocols. Under `/v1` everything needs `GOOD_KEY`; `/moved/v1` redirects; the model
  * `endless` never finishes its answer.
  */
 export async function startFakeAiServer() {
   const seen: SeenRequest[] = [];
+  const embeddings = { broken: false };
   let hungUp: () => void = () => undefined;
   const clientLeft = new Promise<void>((resolve) => {
     hungUp = resolve;
@@ -61,6 +73,11 @@ export async function startFakeAiServer() {
     if (path.startsWith("/moved")) return res.writeHead(307, { location: "/v1/models" }).end();
     if (req.headers.authorization !== `Bearer ${GOOD_KEY}` && req.headers["x-api-key"] !== GOOD_KEY)
       return json(401, { type: "error", error: { type: "authentication_error", message: "invalid key" } });
+    if (path === "/v1/embeddings") {
+      if (embeddings.broken) return json(500, { error: { message: "out of memory" } });
+      const data = (body.input as string[]).map((input, index) => ({ index, embedding: wordVector(input) }));
+      return json(200, { object: "list", data, usage: { prompt_tokens: 1, total_tokens: 1 } });
+    }
     if (path.startsWith("/v1/models")) return json(200, { data: [{ id: "model-b" }, { id: "model-a" }] });
 
     res.writeHead(200, { "content-type": "text/event-stream" });
@@ -75,6 +92,8 @@ export async function startFakeAiServer() {
   return {
     origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     seen,
+    /** Set `broken` to make the embeddings fail */
+    embeddings,
     clientLeft,
     async stop() {
       server.closeAllConnections();

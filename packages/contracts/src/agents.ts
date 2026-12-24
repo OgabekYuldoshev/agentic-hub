@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { conversationSchema } from "./ai.ts";
 import { idSchema, optionalText, pageSchema, sortSchema } from "./common.ts";
+import { AGENT_KNOWLEDGE_BASES_MAX } from "./knowledge.ts";
 
 /** Only ACTIVE agents are open to people; a DRAFT is still being written, a DISABLED one was taken out of use. */
 export const AGENT_STATUSES = ["DRAFT", "ACTIVE", "DISABLED"] as const;
@@ -29,6 +30,10 @@ const behaviour = {
     .max(AGENT_INSTRUCTIONS_MAX, `Ko'pi bilan ${AGENT_INSTRUCTIONS_MAX} ta belgi`),
   /** Refuses models outside the ministry's network */
   internalOnly: z.boolean(),
+  /** Where the agent looks for its answers; none: it answers by the instructions alone */
+  knowledgeBaseIds: z
+    .array(idSchema)
+    .max(AGENT_KNOWLEDGE_BASES_MAX, `Ko'pi bilan ${AGENT_KNOWLEDGE_BASES_MAX} ta baza`),
   /** The longest answer, reasoning included */
   maxOutputTokens: z
     .number("Son kiriting")

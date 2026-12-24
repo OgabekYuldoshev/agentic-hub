@@ -10,17 +10,19 @@ import type {
 } from "@adliya/contracts";
 import { AGENT_OUTPUT_TOKENS } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
-import { and, asc, desc, eq, getTableColumns, gt, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
 
-import type { Actor } from "../../core/actor.ts";
-import { recordAudit } from "../../core/audit.ts";
+import { type Actor, requireHolds } from "../../core/actor.ts";
+import { diff, recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
 import type { AiModelsService } from "../ai/ai-models.service.ts";
 import { streamAnswer } from "../ai/stream-answer.ts";
+import { answerFromPassages } from "../knowledge/grounded-answer.ts";
+import type { Search } from "../knowledge/search.ts";
 
-const { agentInstructions, agents, aiProviders } = schema;
+const { agentInstructions, agentKnowledgeBases, agents, aiProviders, knowledgeBases } = schema;
 const aiModelsTable = schema.aiModels;
 
 const HISTORY_SIZE = 100;
@@ -42,6 +44,8 @@ export interface AgentView extends AgentSummary {
   /** 0 until then */
   version: number;
   maxOutputTokens: number;
+  /** Where it looks for its answers */
+  knowledgeBases: { id: string; name: string; internalOnly: boolean }[];
 }
 
 /** What people see of an agent they may use: nothing of how it is made. */
@@ -78,6 +82,17 @@ async function lockLocation(tx: Transaction, modelId: string): Promise<{ isExter
   return found;
 }
 
+/** What an agent may use: internal documents never reach a model outside, not even one chosen later. */
+function checkKnowledge(ids: string[], found: { name: string; internalOnly: boolean }[], internalOnly: boolean): void {
+  if (found.length < ids.length) throw new AppError("KNOWLEDGE_BASE_NOT_FOUND", { field: "knowledgeBaseIds" });
+  const closed = found.filter((base) => base.internalOnly);
+  if (!internalOnly && closed.length > 0)
+    throw new AppError("KNOWLEDGE_NEEDS_INTERNAL_AGENT", {
+      field: "knowledgeBaseIds",
+      detail: closed.map(({ name }) => name).join(", ")
+    });
+}
+
 const summaryOf = ({ agent, model, provider }: AgentRow): AgentSummary => ({
   id: agent.id,
   name: agent.name,
@@ -93,7 +108,7 @@ const summaryOf = ({ agent, model, provider }: AgentRow): AgentSummary => ({
   updatedAt: agent.updatedAt
 });
 
-export function createAgentsService(db: Database, aiModels: Pick<AiModelsService, "resolve">) {
+export function createAgentsService(db: Database, aiModels: Pick<AiModelsService, "resolve">, search: Search) {
   const selectAgents = () =>
     db
       .select({ agent: agents, model: aiModelsTable, provider: aiProviders })
@@ -105,13 +120,48 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
     const [row] = await selectAgents().where(eq(agents.id, id));
     if (!row) throw new AppError("AGENT_NOT_FOUND");
     const { instructions, version, maxOutputTokens } = row.agent;
-    return { ...summaryOf(row), instructions, version, maxOutputTokens };
+    const bases = await db
+      .select({ id: knowledgeBases.id, name: knowledgeBases.name, internalOnly: knowledgeBases.internalOnly })
+      .from(agentKnowledgeBases)
+      .innerJoin(knowledgeBases, eq(knowledgeBases.id, agentKnowledgeBases.knowledgeBaseId))
+      .where(eq(agentKnowledgeBases.agentId, id))
+      .orderBy(asc(knowledgeBases.name));
+    return { ...summaryOf(row), instructions, version, maxOutputTokens, knowledgeBases: bases };
   }
 
   async function lockAgent(tx: Transaction, id: string) {
     const [agent] = await tx.select().from(agents).where(eq(agents.id, id)).for("update");
     if (!agent) throw new AppError("AGENT_NOT_FOUND");
     return { agent, entity: { type: "Agent" as const, id, label: agent.name } };
+  }
+
+  /** Saves where the agent looks. The bases are locked, so that none becomes internal in between. */
+  async function attachKnowledge(tx: Transaction, actor: Actor, id: string, ids: string[], internalOnly: boolean) {
+    const attached = await tx
+      .select({ id: agentKnowledgeBases.knowledgeBaseId })
+      .from(agentKnowledgeBases)
+      .where(eq(agentKnowledgeBases.agentId, id));
+    const change = diff(
+      attached.map((base) => base.id),
+      ids
+    );
+    // Through an agent one reads what is in a base
+    if (change.added.length > 0) requireHolds(actor, ["KNOWLEDGE_READ"]);
+    const found = await tx
+      .select({ name: knowledgeBases.name, internalOnly: knowledgeBases.internalOnly })
+      .from(knowledgeBases)
+      .where(inArray(knowledgeBases.id, ids))
+      .orderBy(asc(knowledgeBases.id))
+      .for("share");
+    checkKnowledge(ids, found, internalOnly);
+    if (change.removed.length > 0)
+      await tx
+        .delete(agentKnowledgeBases)
+        .where(and(eq(agentKnowledgeBases.agentId, id), inArray(agentKnowledgeBases.knowledgeBaseId, change.removed)));
+    if (change.added.length > 0)
+      await tx
+        .insert(agentKnowledgeBases)
+        .values(change.added.map((knowledgeBaseId) => ({ agentId: id, knowledgeBaseId })));
   }
 
   return {
@@ -205,12 +255,14 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
           const { agent, entity } = await lockAgent(tx, id);
           const { isExternal } = await lockLocation(tx, agent.modelId);
           if (values.internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "internalOnly" });
-          const { instructions, ...limits } = values;
+          const { instructions, knowledgeBaseIds, ...limits } = values;
+          const baseIds = [...new Set(knowledgeBaseIds)];
+          await attachKnowledge(tx, actor, id, baseIds, limits.internalOnly);
           const rewritten = instructions !== agent.instructions;
           const version = rewritten ? agent.version + 1 : agent.version;
           await tx
             .update(agents)
-            .set({ ...values, version })
+            .set({ ...limits, instructions, version })
             .where(eq(agents.id, id));
           if (rewritten)
             await tx.insert(agentInstructions).values({ agentId: id, version, instructions, authorLabel: actor.email });
@@ -218,7 +270,7 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
           await recordAudit(tx, actor, {
             action: "AGENT_UPDATED",
             entity,
-            details: { ...limits, version }
+            details: { ...limits, knowledgeBaseIds: baseIds, version }
           });
         })
         .catch(explainViolation);
@@ -227,12 +279,23 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
 
     /** An agent answers as it is typed now, before it is saved. Nothing of it is stored. */
     async try(
-      { modelId, internalOnly, ...question }: z.output<typeof agentTrySchema>,
+      actor: Actor,
+      { modelId, internalOnly, knowledgeBaseIds, ...question }: z.output<typeof agentTrySchema>,
       signal: AbortSignal | undefined
     ): Promise<AsyncIterable<AiTryEvent>> {
-      const { model, isExternal } = await aiModels.resolve(modelId);
+      const { model, profile, isExternal } = await aiModels.resolve(modelId);
       if (internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
-      return streamAnswer(model, question, signal);
+      const baseIds = [...new Set(knowledgeBaseIds)];
+      if (baseIds.length === 0) return streamAnswer(model, question, signal);
+
+      requireHolds(actor, ["KNOWLEDGE_READ"]);
+      const bases = await db
+        .select({ name: knowledgeBases.name, internalOnly: knowledgeBases.internalOnly })
+        .from(knowledgeBases)
+        .where(inArray(knowledgeBases.id, baseIds));
+      checkKnowledge(baseIds, bases, internalOnly);
+      const passages = await search(baseIds, question, signal);
+      return answerFromPassages({ model, contextWindow: profile.contextWindow }, question, passages, signal);
     },
 
     async remove(actor: Actor, id: string): Promise<void> {

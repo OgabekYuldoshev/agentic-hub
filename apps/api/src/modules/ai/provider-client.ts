@@ -1,7 +1,7 @@
 import type { AiProviderKind } from "@adliya/contracts";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { APICallError, type LanguageModel } from "ai";
+import { APICallError, type EmbeddingModel, type LanguageModel } from "ai";
 import { z } from "zod";
 
 import { AppError } from "../../core/errors.ts";
@@ -33,6 +33,15 @@ export function languageModel({ kind, baseUrl, apiKey }: ProviderAccess, modelId
     fetch: strictFetch
   })(modelId);
 }
+
+/** Turns texts into vectors. Its server is set up by the environment, not by administrators. */
+export const embeddingModel = ({ baseUrl, apiKey }: Omit<ProviderAccess, "kind">, modelId: string): EmbeddingModel =>
+  createOpenAICompatible({
+    name: "embeddings",
+    baseURL: requireUrl(baseUrl),
+    apiKey: apiKey ?? undefined,
+    fetch: strictFetch
+  }).embeddingModel(modelId);
 
 const modelListSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
 

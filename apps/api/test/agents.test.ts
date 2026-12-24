@@ -56,6 +56,7 @@ function agentInput(input: Partial<Details> = {}): Details {
 const settings = (input: Partial<Settings> = {}): Settings => ({
   instructions: "Be brief",
   internalOnly: true,
+  knowledgeBaseIds: [],
   maxOutputTokens: 1024,
   ...input
 });
@@ -198,7 +199,13 @@ it("shows whoever may use agents only the ready ones, without the instructions",
 });
 
 it("tries an agent that is not saved, by the very rules it will work by", async () => {
-  const draft = { modelId: local.model.id, instructions: "Be brief", internalOnly: true, maxOutputTokens: 777 };
+  const draft = {
+    modelId: local.model.id,
+    instructions: "Be brief",
+    internalOnly: true,
+    knowledgeBaseIds: [],
+    maxOutputTokens: 777
+  };
   const conversation = { history: [{ prompt: "One", answer: "Two" }], prompt: "Three" };
   let text = "";
   for await (const event of await admin.trpc.agents.try.mutate({ ...draft, ...conversation }))

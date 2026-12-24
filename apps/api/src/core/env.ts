@@ -21,7 +21,14 @@ const envSchema = z
     S3_BUCKET: z.string().min(3),
     QDRANT_URL: z.url(),
     QDRANT_API_KEY: z.string().min(1),
-    AI_KEYS_SECRET: z.string().min(32)
+    AI_KEYS_SECRET: z.string().min(32),
+    EMBEDDINGS_URL: z.url().default("http://localhost:11434/v1"),
+    EMBEDDINGS_MODEL: z.string().min(1).default("bge-m3"),
+    EMBEDDINGS_API_KEY: z.string().default(""),
+    KNOWLEDGE_COLLECTION: z
+      .string()
+      .regex(/^[a-z0-9_]+$/)
+      .default("adliya_knowledge")
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;

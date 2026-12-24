@@ -23,11 +23,20 @@ type AuditAction =
   | "AI_MODEL_DELETED"
   | "AGENT_CREATED"
   | "AGENT_UPDATED"
-  | "AGENT_DELETED";
+  | "AGENT_DELETED"
+  | "KNOWLEDGE_BASE_CREATED"
+  | "KNOWLEDGE_BASE_UPDATED"
+  | "KNOWLEDGE_BASE_DELETED"
+  | "KNOWLEDGE_DOCUMENT_ADDED"
+  | "KNOWLEDGE_DOCUMENT_DELETED";
 
 interface AuditEntry {
   action: AuditAction;
-  entity: { type: "User" | "Role" | "AiProvider" | "AiModel" | "Agent"; id: string; label: string };
+  entity: {
+    type: "User" | "Role" | "AiProvider" | "AiModel" | "Agent" | "KnowledgeBase" | "KnowledgeDocument";
+    id: string;
+    label: string;
+  };
   details?: Record<string, unknown>;
 }
 

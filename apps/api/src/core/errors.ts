@@ -42,7 +42,15 @@ const ERRORS = {
   AI_PROVIDER_USED_INTERNALLY: ["CONFLICT", "Ulanishdan faqat ichki model bilan ishlaydigan agentlar foydalanyapti"],
   AGENT_NOT_FOUND: ["NOT_FOUND", "Agent topilmadi"],
   AGENT_NAME_TAKEN: ["CONFLICT", "Bu nomli agent mavjud"],
-  AGENT_INTERNAL_ONLY: ["CONFLICT", "Bu agentga tashqi modelni ulab bo'lmaydi"]
+  AGENT_INTERNAL_ONLY: ["CONFLICT", "Bu agentga tashqi modelni ulab bo'lmaydi"],
+  KNOWLEDGE_BASE_NOT_FOUND: ["NOT_FOUND", "Bilim bazasi topilmadi"],
+  KNOWLEDGE_BASE_NAME_TAKEN: ["CONFLICT", "Bu nomli bilim bazasi mavjud"],
+  KNOWLEDGE_BASE_IN_USE: ["CONFLICT", "Bilim bazasidan agentlar foydalanyapti, avval uni ulardan uzing"],
+  KNOWLEDGE_USED_OUTSIDE: ["CONFLICT", "Bazadan tashqi modelga ruxsati bor agentlar foydalanyapti"],
+  KNOWLEDGE_NEEDS_INTERNAL_AGENT: ["CONFLICT", "Bu bazalar faqat ichki modelda ishlaydigan agentga ulanadi"],
+  KNOWLEDGE_DOCUMENT_EXISTS: ["CONFLICT", "Bu fayl bazaga avval yuklangan"],
+  KNOWLEDGE_FILE_UNSUPPORTED: ["BAD_REQUEST", "Faqat PDF, Word (.docx) va matn (.txt, .md) fayllari qabul qilinadi"],
+  KNOWLEDGE_UNAVAILABLE: ["BAD_GATEWAY", "Hujjatlardan qidirib bo'lmadi, birozdan so'ng qayta urinib ko'ring"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 
 /** An expected failure with a code clients can branch on. `field` puts the message on that form input. */

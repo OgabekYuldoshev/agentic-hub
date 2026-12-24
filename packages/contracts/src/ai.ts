@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { idSchema } from "./common.ts";
+import type { KnowledgePassage } from "./knowledge.ts";
 
 /** How the API talks to a provider. `openai-compatible` covers local servers: Ollama, vLLM, LM Studio. */
 export const AI_PROVIDER_KINDS = ["openai-compatible", "anthropic"] as const;
@@ -100,6 +101,8 @@ export const aiModelTrySchema = conversationSchema.extend({
 
 /** What a trial run streams. `error` comes as an event, after the text that had already arrived. */
 export type AiTryEvent =
+  /** What an agent found in its knowledge bases, in the order the answer cites them: [1], [2]… */
+  | { type: "sources"; sources: KnowledgePassage[] }
   | { type: "thinking" }
   | { type: "text"; text: string }
   | {
