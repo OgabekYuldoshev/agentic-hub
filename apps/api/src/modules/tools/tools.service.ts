@@ -44,7 +44,6 @@ export interface ToolView {
 export interface ToolServerView {
   id: string;
   name: string;
-  description: string | null;
   kind: ToolServerKind;
   baseUrls: string[];
   authKind: ToolAuthKind;

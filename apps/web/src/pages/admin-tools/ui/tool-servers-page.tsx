@@ -28,7 +28,7 @@ const COLUMNS: DataTableColumn<ToolServer>[] = [
           {server.name}
         </Text>
         <Text size="xs" c="dimmed" lineClamp={2}>
-          {server.description ?? server.baseUrls.join(", ")}
+          {server.baseUrls.join(", ")}
         </Text>
       </Stack>
     )

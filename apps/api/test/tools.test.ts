@@ -60,7 +60,6 @@ function serverInput(input: Partial<ServerInput> = {}): ServerInput {
   serial += 1;
   return {
     name: `System ${serial}`,
-    description: "",
     kind: "mcp",
     baseUrls: [input.kind === "rest" ? systems.origin : `${systems.origin}/mcp`],
     authKind: "bearer",

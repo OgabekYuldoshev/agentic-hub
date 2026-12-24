@@ -17,7 +17,6 @@ import {
   Select,
   Stack,
   Switch,
-  Textarea,
   TextInput,
   Tooltip
 } from "@mantine/core";
@@ -45,7 +44,6 @@ const AUTH_OPTIONS = TOOL_AUTH_KINDS.map((value) => ({ value, label: AUTH_LABELS
 interface ServerValues {
   kind: ToolServerKind;
   name: string;
-  description: string;
   baseUrls: string[];
   authKind: ToolAuthKind;
   authHeader: string;
@@ -81,7 +79,6 @@ export function ToolServerForm({ server, onDone, onCreated }: ToolServerFormProp
     initialValues: {
       kind: server?.kind ?? "mcp",
       name: server?.name ?? "",
-      description: server?.description ?? "",
       baseUrls: server?.baseUrls ?? [""],
       authKind: server?.authKind ?? "bearer",
       authHeader: server?.authHeader ?? "X-API-Key",
@@ -150,7 +147,6 @@ export function ToolServerForm({ server, onDone, onCreated }: ToolServerFormProp
         {...form.getInputProps("kind")}
       />
       <TextInput label="Nomi" placeholder="Masalan, Litsenziya reyestri" required {...form.getInputProps("name")} />
-      <Textarea label="Tavsifi" autosize minRows={2} maxRows={5} {...form.getInputProps("description")} />
       <Input.Wrapper
         label={kind === "mcp" ? "Manzil" : "Manzillar"}
         description={

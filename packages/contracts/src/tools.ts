@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { secretSchema } from "./ai.ts";
-import { idSchema, optionalText } from "./common.ts";
+import { idSchema } from "./common.ts";
 
 /** How a system is spoken to. An MCP server lists its tools itself; those of a REST API are described by hand. */
 export const TOOL_SERVER_KINDS = ["mcp", "rest"] as const;
@@ -38,7 +38,6 @@ const baseUrlSchema = z
 
 const serverDetails = {
   name: nameSchema,
-  description: optionalText(500),
   /** The one address of an MCP server, or the domains a REST API answers at */
   baseUrls: z
     .array(baseUrlSchema)

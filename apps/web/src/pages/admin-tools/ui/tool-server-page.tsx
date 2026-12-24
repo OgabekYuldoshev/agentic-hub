@@ -42,7 +42,6 @@ export function ToolServerPage() {
             <Stack gap={6}>
               <PageHeader
                 title={server.name}
-                description={server.description}
                 actions={
                   canManage && (
                     <>

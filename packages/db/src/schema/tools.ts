@@ -15,7 +15,6 @@ export const toolServers = pgTable(
   {
     id: id(),
     name: text().notNull(),
-    description: text(),
     kind: toolServerKind().notNull(),
     /** MCP: the one address of the server. REST: the domains its tools may call, and the only ones the key goes to */
     baseUrls: text().array().notNull(),
