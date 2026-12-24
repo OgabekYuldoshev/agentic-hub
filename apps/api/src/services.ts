@@ -29,13 +29,14 @@ export function createServices(
 ): Services {
   const users = createUsersService(db, { bootstrapAdmin: env.ADMIN_EMAIL });
   const secrets = createSecretBox(env.AI_KEYS_SECRET);
+  const aiModels = createAiModelsService(db, secrets);
   return {
     users,
     roles: createRolesService(db),
     profile: createProfileService(db, users),
     files: createFilesService(db, storage),
     aiProviders: createAiProvidersService(db, secrets),
-    aiModels: createAiModelsService(db, secrets),
-    agents: createAgentsService(db)
+    aiModels,
+    agents: createAgentsService(db, aiModels)
   };
 }

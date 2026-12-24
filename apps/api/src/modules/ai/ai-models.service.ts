@@ -1,6 +1,6 @@
 import type { AiTryEvent, aiModelCreateSchema, aiModelTrySchema, aiModelUpdateSchema } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
-import { type LanguageModel, streamText } from "ai";
+import type { LanguageModel } from "ai";
 import { asc, eq } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -9,14 +9,13 @@ import { recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import type { SecretBox } from "../../core/secret-box.ts";
 import { accessOf } from "./ai-providers.service.ts";
-import { describeFailure, languageModel } from "./provider-client.ts";
+import { languageModel } from "./provider-client.ts";
+import { streamAnswer } from "./stream-answer.ts";
 
 const { agents, aiModels, aiProviders } = schema;
 
 /** Reasoning counts too, and a small local model may reason for long */
 const TRY_MAX_TOKENS = 4096;
-/** A local server may first have to load the model into memory */
-const TRY_TIMEOUT_MS = 180_000;
 
 type TryInput = z.output<typeof aiModelTrySchema>;
 
@@ -148,71 +147,9 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
     /** The next question of a conversation, answered as a stream. Nothing of it is stored. */
     async try({ id, ...conversation }: TryInput, signal: AbortSignal | undefined): Promise<AsyncIterable<AiTryEvent>> {
       const { model } = await resolve(id);
-      return answer(model, conversation, signal);
+      return streamAnswer(model, { ...conversation, maxOutputTokens: TRY_MAX_TOKENS }, signal);
     }
   };
-}
-
-async function* answer(
-  model: LanguageModel,
-  { instructions, history, prompt }: Omit<TryInput, "id">,
-  signal: AbortSignal | undefined
-): AsyncGenerator<AiTryEvent, void> {
-  const startedAt = performance.now();
-  const elapsed = () => Math.round(performance.now() - startedAt);
-  let firstTextMs: number | null = null;
-  let thinking = false;
-
-  const result = streamText({
-    model,
-    instructions: instructions || undefined,
-    messages: [
-      ...history.flatMap((turn) => [
-        { role: "user" as const, content: turn.prompt },
-        { role: "assistant" as const, content: turn.answer }
-      ]),
-      { role: "user", content: prompt }
-    ],
-    maxOutputTokens: TRY_MAX_TOKENS,
-    // The administrator wants to see the first failure, not wait for repeats of it
-    maxRetries: 0,
-    timeout: TRY_TIMEOUT_MS,
-    abortSignal: signal,
-    // Failures arrive as parts of the stream below; the default handler would also print them
-    onError: () => undefined
-  });
-
-  for await (const part of result.stream) {
-    switch (part.type) {
-      case "reasoning-delta":
-        if (!thinking) yield { type: "thinking" };
-        thinking = true;
-        break;
-      case "text-delta":
-        firstTextMs ??= elapsed();
-        yield { type: "text", text: part.text };
-        break;
-      case "finish":
-        yield {
-          type: "done",
-          truncated: part.finishReason === "length",
-          inputTokens: part.totalUsage.inputTokens ?? null,
-          outputTokens: part.totalUsage.outputTokens ?? null,
-          firstTextMs,
-          totalMs: elapsed()
-        };
-        break;
-      case "error":
-        yield { type: "error", message: `AI server bilan ishlab bo'lmadi: ${describeFailure(part.error)}` };
-        return;
-      case "abort":
-        // Stopped by the reader: nobody is left to tell. Otherwise it was the time limit
-        if (!signal?.aborted) yield { type: "error", message: "Model belgilangan vaqtda javob bermadi" };
-        return;
-      default:
-        break;
-    }
-  }
 }
 
 export type AiModelsService = ReturnType<typeof createAiModelsService>;

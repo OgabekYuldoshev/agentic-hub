@@ -4,8 +4,8 @@ import { ArrowClockwiseIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
 
 import { Markdown } from "@/shared/ui/markdown";
 
-import type { ChatTurn } from "../model/use-ai-chat.ts";
-import classes from "./ai-playground.module.scss";
+import type { ChatTurn } from "../model/use-conversation.ts";
+import classes from "./chat.module.scss";
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 

@@ -4,11 +4,17 @@ import { CheckCircleIcon, PlugsConnectedIcon, WarningCircleIcon } from "@phospho
 
 import type { AiModel } from "@/entities/ai-model";
 
+import { STREAMED, trpcClient } from "@/shared/api";
 import { Markdown } from "@/shared/ui/markdown";
 
-import { type ChatTurn, useAiChat } from "../model/use-ai-chat.ts";
+import { type Answerer, type ChatTurn, useConversation } from "../model/use-conversation.ts";
 
 const PROMPT = "Salom! O'zingni bir gap bilan tanishtir.";
+
+const answererOf = ({ id, name }: AiModel): Answerer => ({
+  name,
+  ask: (question, signal) => trpcClient.ai.models.try.mutate({ id, ...question }, { signal, context: STREAMED })
+});
 
 function CheckResult({ turn }: { turn: ChatTurn }) {
   if (turn.status === "failed") {
@@ -33,11 +39,11 @@ function CheckResult({ turn }: { turn: ChatTurn }) {
   );
 }
 
-/** Does the model answer at all? One fixed question; leaving stops it. For a real conversation see `AiPlayground`. */
+/** Does the model answer at all? One fixed question; leaving stops it. For a real conversation see `AgentTrial`. */
 export function AiModelCheck({ models }: { models: AiModel[] }) {
   const usable = models.filter((model) => model.isActive && model.provider.isActive);
   const [modelId, setModelId] = useState<string | null>(null);
-  const { turns, running, ask, retry, clear } = useAiChat();
+  const { turns, running, ask, retry, clear } = useConversation();
   const model = usable.find(({ id }) => id === modelId);
   const turn = turns.at(-1);
 
@@ -62,7 +68,7 @@ export function AiModelCheck({ models }: { models: AiModel[] }) {
           disabled={!model}
           loading={running}
           // Again: in place of the last answer, so the question is always asked afresh
-          onClick={() => model && (turn ? retry(model) : ask(model, PROMPT))}
+          onClick={() => model && (turn ? retry(answererOf(model)) : ask(answererOf(model), PROMPT))}
         >
           Tekshirish
         </Button>

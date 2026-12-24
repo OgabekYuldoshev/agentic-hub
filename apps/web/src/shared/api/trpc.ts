@@ -7,7 +7,7 @@ import {
   isNonJsonSerializable,
   splitLink
 } from "@trpc/client";
-import type { inferRouterOutputs } from "@trpc/server";
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import { queryClient } from "./query-client.ts";
@@ -35,4 +35,5 @@ export const trpcClient = createTRPCClient<AppRouter>({
 /** The whole API, typed from the server's router: `trpc.users.list.queryOptions(...)`. */
 export const trpc = createTRPCOptionsProxy<AppRouter>({ client: trpcClient, queryClient });
 
+export type ApiInputs = inferRouterInputs<AppRouter>;
 export type ApiOutputs = inferRouterOutputs<AppRouter>;

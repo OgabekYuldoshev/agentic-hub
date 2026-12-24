@@ -4,31 +4,32 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { expectError } from "./expect-error.ts";
+import { GOOD_KEY, startFakeAiServer } from "./fake-ai-server.ts";
 import { ADMIN, startApp, type TestApp } from "./harness.ts";
 
 const PASSWORD = "Password1";
 let app: TestApp;
+let ai: Awaited<ReturnType<typeof startFakeAiServer>>;
 let admin: Awaited<ReturnType<TestApp["browser"]>>;
 let local: Awaited<ReturnType<typeof makeModel>>;
 let external: Awaited<ReturnType<typeof makeModel>>;
 let serial = 0;
 
 beforeAll(async () => {
-  app = await startApp("agents");
+  [app, ai] = await Promise.all([startApp("agents"), startFakeAiServer()]);
   admin = await app.browser(ADMIN.email, ADMIN.password);
   local = await makeModel(false);
   external = await makeModel(true);
 });
-afterAll(() => app.stop());
+afterAll(() => Promise.all([app.stop(), ai.stop()]));
 
-/** Nothing here calls the model, so its server does not have to exist. */
 async function makeModel(isExternal: boolean) {
   serial += 1;
   const provider = await admin.trpc.ai.providers.create.mutate({
     name: `Provider ${serial}`,
     kind: "openai-compatible",
-    baseUrl: "http://localhost:9/v1",
-    apiKey: "",
+    baseUrl: `${ai.origin}/v1`,
+    apiKey: GOOD_KEY,
     isExternal,
     isActive: true
   });
@@ -164,6 +165,31 @@ it("shows people only the active agents of their roles, without the instructions
 
   expect(await person.trpc.agents.mine.query()).toEqual([{ id: mine.id, name: mine.name, description: null }]);
   await expectError(app.anonymous.agents.mine.query(), "UNAUTHENTICATED");
+});
+
+it("tries an agent that is not saved, by the very rules it will work by", async () => {
+  const draft = { modelId: local.model.id, instructions: "Be brief", internalOnly: true, maxOutputTokens: 777 };
+  const conversation = { history: [{ prompt: "One", answer: "Two" }], prompt: "Three" };
+  let text = "";
+  for await (const event of await admin.trpc.agents.try.mutate({ ...draft, ...conversation }))
+    if (event.type === "text") text += event.text;
+  expect(text).toBe("Assalomu alaykum");
+  expect(ai.seen.at(-1)?.body).toMatchObject({
+    max_tokens: 777,
+    messages: [
+      { role: "system", content: "Be brief" },
+      { role: "user", content: "One" },
+      { role: "assistant", content: "Two" },
+      { role: "user", content: "Three" }
+    ]
+  });
+
+  const asked = ai.seen.length;
+  const outside = { ...draft, modelId: external.model.id, prompt: "Secret" };
+  await expectError(admin.trpc.agents.try.mutate(outside), "AGENT_INTERNAL_ONLY");
+  const { trpc: reader } = await makePerson(["AGENT_READ"]);
+  await expectError(reader.agents.try.mutate({ ...draft, prompt: "Hi" }), "ACCESS_DENIED");
+  expect(ai.seen).toHaveLength(asked);
 });
 
 it("separates reading agents from managing them", async () => {

@@ -82,16 +82,20 @@ export const aiModelCreateSchema = z.object({
 /** A model stays with its provider: moving it could send its data to another place unnoticed. */
 export const aiModelUpdateSchema = z.object({ id: idSchema, ...modelDetails });
 
-export const aiModelTrySchema = z.object({
-  id: idSchema,
-  /** How the model should behave; empty means "no instructions" */
-  instructions: z.string().trim().max(AI_PROMPT_MAX, `Ko'pi bilan ${AI_PROMPT_MAX} ta belgi`).default(""),
+/** What a trial run is asked. */
+export const conversationSchema = z.object({
   /** The conversation so far, oldest first: the server keeps none of it */
   history: z
     .array(z.object({ prompt: z.string().min(1).max(AI_PROMPT_MAX), answer: z.string().min(1).max(AI_ANSWER_MAX) }))
     .max(AI_TRY_HISTORY_MAX)
     .default([]),
   prompt: z.string().trim().min(1, "Savolni kiriting").max(AI_PROMPT_MAX, `Ko'pi bilan ${AI_PROMPT_MAX} ta belgi`)
+});
+
+export const aiModelTrySchema = conversationSchema.extend({
+  id: idSchema,
+  /** How the model should behave; empty means "no instructions" */
+  instructions: z.string().trim().max(AI_PROMPT_MAX, `Ko'pi bilan ${AI_PROMPT_MAX} ta belgi`).default("")
 });
 
 /** What a trial run streams. `error` comes as an event, after the text that had already arrived. */

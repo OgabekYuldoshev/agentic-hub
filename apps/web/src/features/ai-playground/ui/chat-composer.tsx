@@ -3,20 +3,21 @@ import { AI_PROMPT_MAX } from "@adliya/contracts";
 import { ActionIcon, Box, Text, Textarea, Tooltip } from "@mantine/core";
 import { ArrowUpIcon, StopIcon } from "@phosphor-icons/react";
 
-import classes from "./ai-playground.module.scss";
+import classes from "./chat.module.scss";
 
 interface ChatComposerProps {
   running: boolean;
+  disabled: boolean;
   onSend: (prompt: string) => void;
   onStop: () => void;
 }
 
-export function ChatComposer({ running, onSend, onStop }: ChatComposerProps) {
+export function ChatComposer({ running, disabled, onSend, onStop }: ChatComposerProps) {
   const [draft, setDraft] = useState("");
   const prompt = draft.trim();
 
   const send = () => {
-    if (running || !prompt) return;
+    if (running || disabled || !prompt) return;
     onSend(prompt);
     setDraft("");
   };
@@ -52,7 +53,13 @@ export function ChatComposer({ running, onSend, onStop }: ChatComposerProps) {
                 </ActionIcon>
               </Tooltip>
             ) : (
-              <ActionIcon variant="filled" size="lg" aria-label="Yuborish" disabled={!prompt} onClick={send}>
+              <ActionIcon
+                variant="filled"
+                size="lg"
+                aria-label="Yuborish"
+                disabled={disabled || !prompt}
+                onClick={send}
+              >
                 <ArrowUpIcon weight="bold" />
               </ActionIcon>
             )

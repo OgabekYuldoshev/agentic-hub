@@ -1,29 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { ActionIcon, Button, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import { ActionIcon, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { ArrowDownIcon, ChatCircleTextIcon } from "@phosphor-icons/react";
 
-import type { ChatTurn } from "../model/use-ai-chat.ts";
-import classes from "./ai-playground.module.scss";
+import type { ChatTurn } from "../model/use-conversation.ts";
+import classes from "./chat.module.scss";
 import { ChatTurnView } from "./chat-turn-view.tsx";
-
-const SUGGESTIONS = [
-  "Nikohni qayd etish uchun qanday hujjatlar kerak?",
-  "Mehnat shartnomasi va fuqarolik-huquqiy shartnoma farqini jadvalda ko'rsat",
-  "Fuqaroning murojaatiga rasmiy javob xati namunasini yoz"
-];
 
 /** This close to the end still counts as reading the end */
 const NEAR_END_PX = 48;
 
 interface ChatLogProps {
+  /** Shown until the first question */
+  title: string;
+  text: string;
   turns: ChatTurn[];
   running: boolean;
-  onRetry: () => void;
-  onSuggest: (prompt: string) => void;
+  onRetry?: () => void;
 }
 
 /** Follows the answer as it grows, until the reader scrolls up. */
-export function ChatLog({ turns, running, onRetry, onSuggest }: ChatLogProps) {
+export function ChatLog({ title, text, turns, running, onRetry }: ChatLogProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const lastKey = turns.at(-1)?.key;
@@ -49,25 +45,10 @@ export function ChatLog({ turns, running, onRetry, onSuggest }: ChatLogProps) {
           <ChatCircleTextIcon size={26} />
         </ThemeIcon>
         <Stack gap={4} align="center">
-          <Title order={4}>Modelni sinab ko'ring</Title>
+          <Title order={4}>{title}</Title>
           <Text size="sm" c="dimmed" ta="center">
-            Suhbat saqlanmaydi: bo'limdan chiqsangiz, o'chib ketadi
+            {text}
           </Text>
-        </Stack>
-        <Stack gap="xs" w="100%" maw={520}>
-          {SUGGESTIONS.map((prompt) => (
-            <Button
-              key={prompt}
-              variant="default"
-              h="auto"
-              py="xs"
-              classNames={{ label: classes.suggestion }}
-              disabled={running}
-              onClick={() => onSuggest(prompt)}
-            >
-              {prompt}
-            </Button>
-          ))}
         </Stack>
       </Stack>
     );

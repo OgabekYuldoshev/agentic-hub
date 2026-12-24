@@ -2,14 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { AI_TRY_HISTORY_MAX, type AiTryEvent } from "@adliya/contracts";
 import { useMutation } from "@tanstack/react-query";
 
-import type { AiModel } from "@/entities/ai-model";
-
-import { getErrorMessage, STREAMED, trpcClient } from "@/shared/api";
+import { getErrorMessage } from "@/shared/api";
 
 export interface ChatTurn {
   key: number;
   prompt: string;
-  /** Each turn names its model: it can be changed in the middle of a conversation */
+  /** Each turn names who answered: it can be changed in the middle of a conversation */
   modelName: string;
   answer: string;
   status: "waiting" | "thinking" | "writing" | "done" | "stopped" | "failed";
@@ -17,8 +15,17 @@ export interface ChatTurn {
   error?: string;
 }
 
+/** Who answers: a bare model or an agent. */
+export interface Answerer {
+  name: string;
+  ask: (
+    question: { history: { prompt: string; answer: string }[]; prompt: string },
+    signal: AbortSignal
+  ) => Promise<AsyncIterable<AiTryEvent>>;
+}
+
 interface Question {
-  model: AiModel;
+  answerer: Answerer;
   prompt: string;
   /** The turns to go on from */
   before: ChatTurn[];
@@ -44,21 +51,16 @@ const historyOf = (turns: ChatTurn[]) =>
     .slice(-AI_TRY_HISTORY_MAX)
     .map(({ prompt, answer }) => ({ prompt, answer }));
 
-/**
- * A conversation with its settings, kept only in memory: it lives as long as the component that calls this, so a drawer
- * around the chat may close and open again. Unmounting stops the model.
- */
-export function useAiChat() {
+/** A conversation kept only in memory, as long as the component that calls this. Unmounting stops the answer. */
+export function useConversation() {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [modelId, setModelId] = useState<string | null>(null);
-  const [instructions, setInstructions] = useState("");
   const controller = useRef<AbortController>(null);
   const nextKey = useRef(0);
   useEffect(() => () => controller.current?.abort(), []);
 
   const { mutate, isPending: running } = useMutation({
     meta: { silentError: true },
-    mutationFn: async ({ model, prompt, before }: Question) => {
+    mutationFn: async ({ answerer, prompt, before }: Question) => {
       const key = nextKey.current++;
       const current = new AbortController();
       controller.current = current;
@@ -66,12 +68,9 @@ export function useAiChat() {
       const update = (change: (turn: ChatTurn) => ChatTurn) =>
         setTurns((all) => all.map((turn) => (turn.key === key ? change(turn) : turn)));
 
-      setTurns([...before, { key, prompt, modelName: model.name, answer: "", status: "waiting" }]);
+      setTurns([...before, { key, prompt, modelName: answerer.name, answer: "", status: "waiting" }]);
       try {
-        const events = await trpcClient.ai.models.try.mutate(
-          { id: model.id, instructions, history: historyOf(before), prompt },
-          { signal, context: STREAMED }
-        );
+        const events = await answerer.ask({ history: historyOf(before), prompt }, signal);
         for await (const event of events) update((turn) => applyEvent(turn, event));
         if (signal.aborted) update((turn) => ({ ...turn, status: "stopped" }));
       } catch (error) {
@@ -87,15 +86,11 @@ export function useAiChat() {
   return {
     turns,
     running,
-    modelId,
-    setModelId,
-    instructions,
-    setInstructions,
-    ask: (model: AiModel, prompt: string) => mutate({ model, prompt, before: turns }),
+    ask: (answerer: Answerer, prompt: string) => mutate({ answerer, prompt, before: turns }),
     /** Asks the last question again, in place of its answer */
-    retry: (model: AiModel) => {
+    retry: (answerer: Answerer) => {
       const last = turns.at(-1);
-      if (last) mutate({ model, prompt: last.prompt, before: turns.slice(0, -1) });
+      if (last) mutate({ answerer, prompt: last.prompt, before: turns.slice(0, -1) });
     },
     stop,
     clear: () => {
@@ -105,4 +100,4 @@ export function useAiChat() {
   };
 }
 
-export type AiChat = ReturnType<typeof useAiChat>;
+export type Conversation = ReturnType<typeof useConversation>;

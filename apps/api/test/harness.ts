@@ -79,7 +79,7 @@ export async function startApp(name: string) {
     return createTRPCClient<AppRouter>({
       links: [
         splitLink({
-          condition: ({ path }) => path === "ai.models.try",
+          condition: ({ path }) => path === "ai.models.try" || path === "agents.try",
           true: httpBatchStreamLink(options),
           false: httpLink(options)
         })

@@ -1,0 +1,19 @@
+// Always at hand, however long the instructions are
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  height: 75dvh;
+
+  // Mantine "lg". Beside the form it stays in view while the form scrolls
+  @media (min-width: 75em) {
+    position: sticky;
+    top: calc(var(--app-shell-header-height, 0px) + var(--mantine-spacing-lg));
+    height: calc(100dvh - var(--app-shell-header-height, 0px) - var(--mantine-spacing-lg) * 2);
+  }
+}

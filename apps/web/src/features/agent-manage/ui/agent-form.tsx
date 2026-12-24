@@ -33,6 +33,7 @@ import { SectionCard } from "@/shared/ui/section-layout";
 import { SideDrawer } from "@/shared/ui/side-drawer";
 
 import { useCreateAgent, useUpdateAgent } from "../model/agent-mutations.ts";
+import classes from "./agent-form.module.scss";
 import { AgentModelSelect } from "./agent-model-select.tsx";
 import { InstructionsHistory } from "./instructions-history.tsx";
 
@@ -81,6 +82,7 @@ export function AgentForm({ agent, onCreated, aside }: AgentFormProps) {
   const create = useCreateAgent();
   const update = useUpdateAgent();
   const [historyOpened, setHistoryOpened] = useState(false);
+  const trial = canManage ? aside : undefined;
   const form = useForm<AgentValues>({
     initialValues: valuesOf(agent),
     validate: (values) => zodValidator(agentCreateSchema)(toInput(values))
@@ -213,7 +215,7 @@ export function AgentForm({ agent, onCreated, aside }: AgentFormProps) {
       </SectionCard>
 
       {canManage && (
-        <Paper withBorder p="sm" style={{ position: "sticky", bottom: 0, zIndex: 1 }}>
+        <Paper withBorder p="sm" className={classes.actions}>
           <Group justify="flex-end" gap="sm">
             {agent && form.isDirty() && (
               <Button color="gray" onClick={() => form.reset()}>
@@ -236,12 +238,16 @@ export function AgentForm({ agent, onCreated, aside }: AgentFormProps) {
   return (
     <>
       <Grid gap="md" align="flex-start">
-        <Grid.Col span={{ base: 12, lg: aside ? 6 : 8 }}>
+        <Grid.Col span={{ base: 12, lg: trial ? 6 : 8 }}>
           <form onSubmit={form.onSubmit(submit)} noValidate>
             {fields}
           </form>
         </Grid.Col>
-        {aside && <Grid.Col span={{ base: 12, lg: 6 }}>{aside(toInput(form.values))}</Grid.Col>}
+        {trial && (
+          <Grid.Col span={{ base: 12, lg: 6 }} className={classes.aside}>
+            {trial(toInput(form.values))}
+          </Grid.Col>
+        )}
       </Grid>
       {agent && (
         <SideDrawer opened={historyOpened} onClose={() => setHistoryOpened(false)} title="Ko'rsatma tarixi">

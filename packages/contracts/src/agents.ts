@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { conversationSchema } from "./ai.ts";
 import { idSchema, optionalText, pageSchema, sortSchema } from "./common.ts";
 
 /** Only ACTIVE agents are open to people; a DRAFT is still being written, a DISABLED one was taken out of use. */
@@ -38,6 +39,9 @@ const agentFields = {
 
 export const agentCreateSchema = z.object(agentFields);
 export const agentUpdateSchema = z.object({ id: idSchema, ...agentFields });
+
+/** Tries an agent as it is typed now, saved or not. */
+export const agentTrySchema = conversationSchema.extend(behaviour);
 
 export const agentListSchema = pageSchema.extend({
   search: z.string().trim().max(100).optional(),

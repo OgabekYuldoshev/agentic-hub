@@ -1,3 +1,2 @@
-export { type AiChat, useAiChat } from "./model/use-ai-chat.ts";
+export { AgentTrial } from "./ui/agent-trial.tsx";
 export { AiModelCheck } from "./ui/ai-model-check.tsx";
-export { AiPlayground } from "./ui/ai-playground.tsx";

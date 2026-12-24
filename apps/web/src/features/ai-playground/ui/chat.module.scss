@@ -6,20 +6,8 @@
   overflow: hidden;
 }
 
-.empty {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  padding: var(--mantine-spacing-lg);
-}
-
 .toolbar {
   border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-.model {
-  flex: 1 1 16rem;
-  max-width: 24rem;
 }
 
 // Text lines longer than this are hard to read
@@ -33,10 +21,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-}
-
-.suggestion {
-  white-space: normal;
 }
 
 .log {

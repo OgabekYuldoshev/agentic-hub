@@ -5,6 +5,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { AgentForm } from "@/features/agent-manage";
+import { AgentTrial } from "@/features/ai-playground";
 
 import { trpc } from "@/shared/api";
 import { agentPath, ROUTES } from "@/shared/config/routes.ts";
@@ -31,7 +32,10 @@ export function AgentCreatePage() {
   const navigate = useNavigate();
   return (
     <AgentLayout title="Yangi agent">
-      <AgentForm onCreated={(id) => void navigate(agentPath(id), { replace: true })} />
+      <AgentForm
+        onCreated={(id) => void navigate(agentPath(id), { replace: true })}
+        aside={(draft) => <AgentTrial name={draft.name} draft={draft} />}
+      />
     </AgentLayout>
   );
 }
@@ -41,7 +45,11 @@ export function AgentEditPage() {
   const query = useQuery(trpc.agents.get.queryOptions({ id }));
   return (
     <AgentLayout title={query.data?.name ?? "Agent"}>
-      <QueryContent query={query}>{(agent) => <AgentForm key={agent.id} agent={agent} />}</QueryContent>
+      <QueryContent query={query}>
+        {(agent) => (
+          <AgentForm key={agent.id} agent={agent} aside={(draft) => <AgentTrial name={draft.name} draft={draft} />} />
+        )}
+      </QueryContent>
     </AgentLayout>
   );
 }

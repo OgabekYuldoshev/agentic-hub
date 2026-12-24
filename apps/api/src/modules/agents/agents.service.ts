@@ -1,4 +1,12 @@
-import type { AgentStatus, agentCreateSchema, agentListSchema, agentUpdateSchema, Page } from "@adliya/contracts";
+import type {
+  AgentStatus,
+  AiTryEvent,
+  agentCreateSchema,
+  agentListSchema,
+  agentTrySchema,
+  agentUpdateSchema,
+  Page
+} from "@adliya/contracts";
 import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
 import { and, asc, desc, eq, exists, getTableColumns, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
@@ -7,8 +15,11 @@ import type { Actor } from "../../core/actor.ts";
 import { diff, recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
+import type { AiModelsService } from "../ai/ai-models.service.ts";
+import { streamAnswer } from "../ai/stream-answer.ts";
 
-const { agentInstructions, agentRoles, agents, aiModels, aiProviders, roles, userRoles } = schema;
+const { agentInstructions, agentRoles, agents, aiProviders, roles, userRoles } = schema;
+const aiModelsTable = schema.aiModels;
 
 const HISTORY_SIZE = 100;
 
@@ -51,9 +62,9 @@ function explainViolation(error: unknown): never {
 async function requireSuitableModel(tx: Transaction, modelId: string, internalOnly: boolean): Promise<void> {
   const [found] = await tx
     .select({ isExternal: aiProviders.isExternal })
-    .from(aiModels)
-    .innerJoin(aiProviders, eq(aiProviders.id, aiModels.providerId))
-    .where(eq(aiModels.id, modelId))
+    .from(aiModelsTable)
+    .innerJoin(aiProviders, eq(aiProviders.id, aiModelsTable.providerId))
+    .where(eq(aiModelsTable.id, modelId))
     .for("share");
   if (!found) throw new AppError("AI_MODEL_NOT_FOUND", { field: "modelId" });
   if (internalOnly && found.isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
@@ -69,13 +80,13 @@ const roleIdsOf = async (db: Executor, agentId: string) =>
     ({ id }) => id
   );
 
-export function createAgentsService(db: Database) {
+export function createAgentsService(db: Database, aiModels: Pick<AiModelsService, "resolve">) {
   const selectAgents = () =>
     db
-      .select({ agent: agents, model: aiModels, provider: aiProviders })
+      .select({ agent: agents, model: aiModelsTable, provider: aiProviders })
       .from(agents)
-      .innerJoin(aiModels, eq(aiModels.id, agents.modelId))
-      .innerJoin(aiProviders, eq(aiProviders.id, aiModels.providerId));
+      .innerJoin(aiModelsTable, eq(aiModelsTable.id, agents.modelId))
+      .innerJoin(aiProviders, eq(aiProviders.id, aiModelsTable.providerId));
 
   async function summariesOf(rows: Awaited<ReturnType<typeof selectAgents>>): Promise<AgentSummary[]> {
     if (rows.length === 0) return [];
@@ -224,6 +235,16 @@ export function createAgentsService(db: Database) {
         })
         .catch(explainViolation);
       return get(id);
+    },
+
+    /** An agent answers as it is typed now, before it is saved. Nothing of it is stored. */
+    async try(
+      { modelId, internalOnly, ...question }: z.output<typeof agentTrySchema>,
+      signal: AbortSignal | undefined
+    ): Promise<AsyncIterable<AiTryEvent>> {
+      const { model, isExternal } = await aiModels.resolve(modelId);
+      if (internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
+      return streamAnswer(model, question, signal);
     },
 
     async remove(actor: Actor, id: string): Promise<void> {
