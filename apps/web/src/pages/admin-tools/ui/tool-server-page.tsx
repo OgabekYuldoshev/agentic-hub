@@ -70,7 +70,7 @@ export function ToolServerPage() {
                 {server.internalOnly ? <InternalOnlyBadge /> : <AiLocationBadge isExternal={server.isExternal} />}
                 {!server.isActive && <AiActiveBadge isActive={false} />}
                 <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>
-                  {TOOL_SERVER_KIND_LABELS[server.kind]} · {server.baseUrl}
+                  {TOOL_SERVER_KIND_LABELS[server.kind]} · {server.baseUrls.join(", ")}
                 </Text>
               </Group>
             </Stack>

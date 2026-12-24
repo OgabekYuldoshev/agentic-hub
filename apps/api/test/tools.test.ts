@@ -62,7 +62,7 @@ function serverInput(input: Partial<ServerInput> = {}): ServerInput {
     name: `System ${serial}`,
     description: "",
     kind: "mcp",
-    baseUrl: `${systems.origin}/${input.kind === "rest" ? "api" : "mcp"}`,
+    baseUrls: [input.kind === "rest" ? systems.origin : `${systems.origin}/mcp`],
     authKind: "bearer",
     authHeader: "",
     secret: SYSTEM_KEY,
@@ -86,16 +86,16 @@ async function toolNamed(serverId: string, name: string) {
 /** An MCP client of an earlier test may still be hanging up. */
 const apiCalls = () => systems.seen.filter(({ url }) => url.startsWith("/api"));
 
-const licenseRequest: ToolRequest = {
+const licenseRequest = (): ToolRequest => ({
   method: "GET",
-  path: "/licenses/{number}",
+  url: `${systems.origin}/api/licenses/{number}`,
   params: [
     { name: "number", place: "path", type: "string", description: "Number", required: true },
     { name: "year", place: "query", type: "integer", description: "Year", required: false }
   ]
-};
+});
 
-async function makeRestTool(serverId: string, request: ToolRequest = licenseRequest) {
+async function makeRestTool(serverId: string, request: ToolRequest = licenseRequest()) {
   serial += 1;
   const name = `tool_${serial}`;
   await admin.trpc.tools.create.mutate({
@@ -154,7 +154,7 @@ it("keeps the key of a system sealed and never sends it to another server", asyn
   const { kind: _, secret: __, ...details } = serverInput();
   const update = (input: object) =>
     admin.trpc.tools.servers.update.mutate({ id: server.id, ...details, authHeader: "", ...input });
-  await expectError(update({ baseUrl: "http://127.0.0.1:1/mcp" }), "TOOL_SECRET_REQUIRED");
+  await expectError(update({ baseUrls: ["http://127.0.0.1:1/mcp"] }), "TOOL_SECRET_REQUIRED");
   expect(await update({ name: "Renamed" })).toMatchObject({ name: "Renamed", hasSecret: true });
   expect(await sync(server.id)).toMatchObject({ total: 3 });
   expect(await update({ name: "Renamed", authKind: "none" })).toMatchObject({ hasSecret: false });
@@ -216,13 +216,14 @@ it("turns the arguments into a REST request, and only the described ones", async
 
   const post = await makeRestTool(server.id, {
     method: "POST",
-    path: "/search",
+    url: `${systems.origin}/api/search`,
     params: [{ name: "text", place: "body", type: "string", description: "Text", required: true }]
   });
   await run(post.id, { text: "notarius" });
   expect(apiCalls()[0]).toMatchObject({ method: "POST", url: "/api/search", body: '{"text":"notarius"}' });
 
-  const at = async (path: string) => run((await makeRestTool(server.id, { method: "GET", path, params: [] })).id, {});
+  const at = async (path: string) =>
+    run((await makeRestTool(server.id, { method: "GET", url: `${systems.origin}/api${path}`, params: [] })).id, {});
   expect(await at("/broken")).toMatchObject({ ok: false, output: "tizim 500 qaytardi: database is down" });
   expect(await at("/file")).toMatchObject({ ok: false });
   const long = await at("/long");
@@ -235,16 +236,18 @@ it("turns the arguments into a REST request, and only the described ones", async
 
 it("refuses descriptions of a request that cannot work", async () => {
   const server = await makeServer({ kind: "rest" });
-  const [number] = licenseRequest.params;
+  const [number] = licenseRequest().params;
   if (!number) throw new Error("No parameter");
   const refused: ToolRequest[] = [
-    { ...licenseRequest, path: "//evil.example/x", params: [] },
-    { ...licenseRequest, path: "/../admin", params: [] },
-    { ...licenseRequest, path: "/a?b=c", params: [] },
-    { ...licenseRequest, params: [] },
-    { ...licenseRequest, params: [number, number] },
-    { ...licenseRequest, params: [{ ...number, required: false }] },
-    { method: "GET", path: "/a", params: [{ ...number, place: "body" }] }
+    { ...licenseRequest(), url: "/licenses", params: [] },
+    { ...licenseRequest(), url: `${systems.origin}/../admin`, params: [] },
+    { ...licenseRequest(), url: `${systems.origin}/a?b=c`, params: [] },
+    { ...licenseRequest(), url: "https://{number}.example.com/a" },
+    { ...licenseRequest(), url: "https://user@example.com/{number}" },
+    { ...licenseRequest(), params: [] },
+    { ...licenseRequest(), params: [number, number] },
+    { ...licenseRequest(), params: [{ ...number, required: false }] },
+    { method: "GET", url: `${systems.origin}/a`, params: [{ ...number, place: "body" }] }
   ];
   for (const request of refused) await expect(makeRestTool(server.id, request)).rejects.toThrow();
   const mcp = await makeServer();
@@ -347,4 +350,28 @@ it("gives tools only to models that can call them, and only from those who may s
   const reader = await makePerson(["TOOL_READ"]);
   expect(await reader.trpc.tools.options.query()).not.toHaveLength(0);
   await expectError(reader.trpc.tools.run.mutate({ id: find.id, input: {} }), "ACCESS_DENIED");
+});
+
+it("calls a REST API at its own domains only", async () => {
+  const other = systems.origin.replace("127.0.0.1", "localhost");
+  const server = await makeServer({ kind: "rest", baseUrls: [`${systems.origin}/api/v1`, systems.origin] });
+  // Only the domain counts, once
+  expect(server.baseUrls).toEqual([systems.origin]);
+  const request: ToolRequest = { method: "GET", url: `${other}/api/a`, params: [] };
+  await expectError(makeRestTool(server.id, request), "TOOL_ADDRESS_UNKNOWN");
+
+  const { kind: _, secret: __, ...details } = serverInput({ kind: "rest" });
+  const update = (input: object) => admin.trpc.tools.servers.update.mutate({ id: server.id, ...details, ...input });
+  const both = [systems.origin, other];
+  await expectError(update({ baseUrls: both }), "TOOL_SECRET_REQUIRED");
+  await update({ baseUrls: both, secret: SYSTEM_KEY });
+  const tool = await makeRestTool(server.id, request);
+  await makeRestTool(server.id);
+  expect(await admin.trpc.tools.run.mutate({ id: tool.id, input: {} })).toMatchObject({ ok: true });
+  await expectError(update({ baseUrls: [systems.origin] }), "TOOL_ADDRESS_IN_USE");
+  await admin.trpc.tools.remove.mutate({ id: tool.id });
+  // Fewer addresses need no key again
+  expect(await update({ baseUrls: [systems.origin] })).toMatchObject({ baseUrls: [systems.origin], hasSecret: true });
+
+  await expect(makeServer({ baseUrls: both })).rejects.toThrow();
 });

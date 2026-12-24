@@ -2,7 +2,6 @@ import {
   placeholdersOf,
   TOOL_ACCESS,
   TOOL_METHODS,
-  TOOL_PARAM_PLACES,
   TOOL_PARAM_TYPES,
   TOOL_PARAMS_MAX,
   type ToolAccess,
@@ -16,7 +15,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Paper,
   Select,
   SimpleGrid,
   Stack,
@@ -35,16 +33,18 @@ import { zodValidator } from "@/shared/lib";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { SideDrawerForm } from "@/shared/ui/side-drawer";
 
+import { domainOf, splitUrl } from "../lib/split-url.ts";
 import { useCreateTool, useUpdateTool } from "../model/tool-mutations.ts";
+import classes from "./tool-form.module.scss";
 
 type Param = ToolRequest["params"][number];
 type ParamPlace = Param["place"];
 
-const PLACE_LABELS: Record<ParamPlace, string> = {
-  path: "Yo'lda",
-  query: "So'rov satrida (?)",
-  body: "Tanada (JSON)"
-};
+/** Asked only for POST: otherwise the address itself says where a parameter goes. */
+const PLACE_OPTIONS: { value: ParamPlace; label: string }[] = [
+  { value: "body", label: "JSON" },
+  { value: "query", label: "URL (?)" }
+];
 const TYPE_LABELS: Record<ToolParamType, string> = {
   string: "Matn",
   integer: "Butun son",
@@ -62,7 +62,7 @@ interface ToolValues {
   title: string;
   description: string;
   access: ToolAccess;
-  request: { method: ToolRequest["method"]; path: string; params: ParamValues[] };
+  request: { method: ToolRequest["method"]; url: string; params: ParamValues[] };
 }
 
 const newParam = (values: Partial<Param> = {}): ParamValues => ({
@@ -82,14 +82,15 @@ const toInput = ({ request, ...values }: ToolValues) => ({
 
 interface ToolFormProps {
   serverId: string;
-  baseUrl: string;
+  /** The domains of the system */
+  baseUrls: string[];
   /** Without it a new tool is added */
   tool?: Tool;
   onDone: () => void;
 }
 
 /** One request to a REST API as a tool. */
-export function ToolForm({ serverId, baseUrl, tool, onDone }: ToolFormProps) {
+export function ToolForm({ serverId, baseUrls, tool, onDone }: ToolFormProps) {
   const create = useCreateTool();
   const update = useUpdateTool();
   const form = useForm<ToolValues>({
@@ -100,25 +101,47 @@ export function ToolForm({ serverId, baseUrl, tool, onDone }: ToolFormProps) {
       access: tool?.access ?? "READ",
       request: {
         method: tool?.request?.method ?? "GET",
-        path: tool?.request?.path ?? "",
+        url: tool?.request?.url ?? "",
         params: tool?.request?.params.map(newParam) ?? []
       }
     },
-    validate: (values) =>
-      tool
+    validate: (values) => {
+      const errors = tool
         ? zodValidator(toolUpdateSchema)({ id: tool.id, ...toInput(values) })
-        : zodValidator(toolCreateSchema)({ serverId, ...toInput(values) })
+        : zodValidator(toolCreateSchema)({ serverId, ...toInput(values) });
+      const domain = domainOf(values.request.url);
+      if (domain && !baseUrls.includes(domain))
+        errors["request.url"] ??= `${domain} tizim manzillarida yo'q, avval uni tizimga qo'shing`;
+      return errors;
+    }
   });
-  const { params, method, path } = form.values.request;
-  const places = TOOL_PARAM_PLACES.filter((place) => place !== "body" || method === "POST").map((value) => ({
-    value,
-    label: PLACE_LABELS[value]
-  }));
+  const { params, method, url } = form.values.request;
+  const isPost = method === "POST";
 
-  /** "/licenses/{number}" needs a parameter "number": it is added as soon as the path is written. */
-  const addPathParams = () => {
-    const missing = placeholdersOf(path).filter((name) => name && !params.some((param) => param.name === name));
-    for (const name of new Set(missing)) form.insertListItem("request.params", newParam({ name, place: "path" }));
+  const changeMethod = (next: string | null) => {
+    form.setFieldValue("request.method", next === "POST" ? "POST" : "GET");
+    if (next === "POST") return;
+    const moved = params.map((param) => (param.place === "body" ? { ...param, place: "query" as const } : param));
+    form.setFieldValue("request.params", moved);
+  };
+
+  /** An address may be pasted whole: what stands in it and after "?" becomes parameters. */
+  const takeParams = () => {
+    const { url: address, query } = splitUrl(url);
+    if (address !== url) form.setFieldValue("request.url", address);
+    const names = placeholdersOf(address);
+    // Gone from the address, gone from the list
+    const kept = params.filter(({ name, place }) => place !== "path" || names.includes(name));
+    const found = [
+      ...names.map((name) => newParam({ name, place: "path" })),
+      ...query.map(({ name, example }) =>
+        newParam({ name, place: "query", description: example && `Masalan: ${example}` })
+      )
+    ];
+    for (const param of found) if (param.name && !kept.some(({ name }) => name === param.name)) kept.push(param);
+    kept.sort((a, b) => Number(b.place === "path") - Number(a.place === "path"));
+    if (kept.length !== params.length || kept.some((param, index) => param !== params[index]))
+      form.setFieldValue("request.params", kept);
   };
 
   const submit = (values: ToolValues) => {
@@ -184,20 +207,20 @@ export function ToolForm({ serverId, baseUrl, tool, onDone }: ToolFormProps) {
           data={[...TOOL_METHODS]}
           allowDeselect={false}
           {...form.getInputProps("request.method")}
+          onChange={changeMethod}
         />
         <TextInput
-          label="Yo'l"
-          placeholder="/licenses/{number}"
+          label="To'liq manzil"
+          placeholder={`${baseUrls[0]}/licenses/{number}?lang=uz`}
           required
           flex={1}
           styles={{ input: { fontFamily: "monospace" } }}
-          {...form.getInputProps("request.path")}
-          onBlur={addPathParams}
+          {...form.getInputProps("request.url")}
+          onBlur={takeParams}
         />
       </Group>
-      <Text size="xs" c="dimmed" ff="monospace" style={{ overflowWrap: "anywhere" }}>
-        {method} {baseUrl}
-        {path}
+      <Text size="xs" c="dimmed">
+        O'zgaradigan qismini {"{number}"} kabi yozing, parametrlar o'zi qo'shiladi. Domenlar: {baseUrls.join(", ")}
       </Text>
       <Stack gap="xs">
         <Group justify="space-between">
@@ -209,74 +232,92 @@ export function ToolForm({ serverId, baseUrl, tool, onDone }: ToolFormProps) {
             variant="light"
             leftSection={<PlusIcon />}
             disabled={params.length >= TOOL_PARAMS_MAX}
-            onClick={() => form.insertListItem("request.params", newParam())}
+            onClick={() => form.insertListItem("request.params", newParam({ place: isPost ? "body" : "query" }))}
           >
             Parametr
           </Button>
         </Group>
-        {params.length === 0 && (
+        {params.length === 0 ? (
           <Text size="sm" c="dimmed">
             Parametrsiz so'rov
           </Text>
-        )}
-        {params.map(({ key, name, place }, index) => {
-          const at = `request.params.${index}`;
-          return (
-            <Paper key={key} withBorder p="sm">
-              <Stack gap="xs">
-                <Group gap="xs" wrap="nowrap" align="flex-start">
+        ) : (
+          <div className={classes.params} data-post={isPost || undefined}>
+            <div className={classes.head} aria-hidden>
+              <span>Nomi</span>
+              <span>Izoh: model nima yozadi</span>
+              <span>Turi</span>
+              {isPost && <span>Joyi</span>}
+              <span>Majburiy</span>
+              <span />
+            </div>
+            {params.map(({ key, name, place }, index) => {
+              const at = `request.params.${index}`;
+              const inAddress = place === "path";
+              return (
+                <div key={key} className={classes.param}>
                   <TextInput
+                    size="xs"
                     aria-label="Parametr nomi"
-                    placeholder="nomi"
-                    flex={1}
+                    placeholder="number"
+                    readOnly={inAddress}
+                    className={classes.name}
                     styles={{ input: { fontFamily: "monospace" } }}
                     {...form.getInputProps(`${at}.name`)}
                   />
-                  <Select
-                    aria-label="Parametr joyi"
-                    data={places}
-                    allowDeselect={false}
-                    flex={1}
-                    {...form.getInputProps(`${at}.place`)}
-                    onChange={(value) => {
-                      form.setFieldValue(`${at}.place`, value);
-                      if (value === "path") form.setFieldValue(`${at}.required`, true);
-                    }}
+                  <TextInput
+                    size="xs"
+                    aria-label="Parametr izohi"
+                    placeholder="Litsenziya raqami, masalan AA-1234"
+                    className={classes.description}
+                    {...form.getInputProps(`${at}.description`)}
                   />
                   <Select
+                    size="xs"
                     aria-label="Parametr turi"
                     data={TYPE_OPTIONS}
                     allowDeselect={false}
-                    w={120}
                     {...form.getInputProps(`${at}.type`)}
                   />
-                  <Tooltip label="Olib tashlash">
+                  {isPost &&
+                    (inAddress ? (
+                      <Text size="xs" c="dimmed" className={classes.fixed}>
+                        Manzilda
+                      </Text>
+                    ) : (
+                      <Select
+                        size="xs"
+                        aria-label="Parametr joyi"
+                        data={PLACE_OPTIONS}
+                        allowDeselect={false}
+                        {...form.getInputProps(`${at}.place`)}
+                      />
+                    ))}
+                  <Checkbox
+                    size="xs"
+                    label="Majburiy"
+                    disabled={inAddress}
+                    classNames={{ root: classes.required, labelWrapper: classes.requiredLabel }}
+                    {...form.getInputProps(`${at}.required`, { type: "checkbox" })}
+                  />
+                  <Tooltip label={inAddress ? "Manzildan {} ni olib tashlang" : "Olib tashlash"}>
                     <ActionIcon
-                      size="input-sm"
+                      size={30}
                       color="red"
                       variant="light"
                       aria-label={`Olib tashlash: ${name || index + 1}`}
-                      onClick={() => form.removeListItem("request.params", index)}
+                      data-disabled={inAddress || undefined}
+                      aria-disabled={inAddress}
+                      onClick={() => !inAddress && form.removeListItem("request.params", index)}
                     >
-                      <TrashIcon size={16} />
+                      <TrashIcon size={14} />
                     </ActionIcon>
                   </Tooltip>
-                </Group>
-                <TextInput
-                  aria-label="Parametr tavsifi"
-                  placeholder="Model uchun: bu yerga nima yoziladi. Masalan, litsenziya raqami, AA-1234"
-                  {...form.getInputProps(`${at}.description`)}
-                />
-                <Checkbox
-                  size="xs"
-                  label="Majburiy"
-                  disabled={place === "path"}
-                  {...form.getInputProps(`${at}.required`, { type: "checkbox" })}
-                />
-              </Stack>
-            </Paper>
-          );
-        })}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Stack>
     </SideDrawerForm>
   );

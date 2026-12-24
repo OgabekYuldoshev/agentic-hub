@@ -1,0 +1,83 @@
+@use "@/shared/styles/mantine" as *;
+
+.params {
+  --columns: 7.5rem minmax(0, 1fr) 6.5rem 3.75rem 30px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &[data-post] {
+    --columns: 7rem minmax(0, 1fr) 6.5rem 5.5rem 3.75rem 30px;
+  }
+}
+
+.head,
+.param {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 6px;
+}
+
+.head {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.param {
+  align-items: start;
+}
+
+.required {
+  justify-self: center;
+  padding-top: 7px;
+}
+
+// The head of the column says it; read aloud, and shown where there is no head
+.requiredLabel {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.fixed {
+  padding: 6px 0 0 10px;
+}
+
+// The name and the note take a line each, the rest share the third
+@media (max-width: $breakpoint-sm) {
+  .head {
+    display: none;
+  }
+
+  .param {
+    display: flex;
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+
+  .param > .name,
+  .param > .description {
+    flex: 1 1 100%;
+  }
+
+  .param > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .param > .required,
+  .param > button {
+    flex: none;
+  }
+
+  .requiredLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}

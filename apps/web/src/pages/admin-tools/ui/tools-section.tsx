@@ -34,7 +34,7 @@ const COLUMNS: DataTableColumn<Tool>[] = [
           )}
         </Group>
         <Text size="xs" c="dimmed" ff="monospace" style={{ overflowWrap: "anywhere" }}>
-          {tool.request ? `${tool.request.method} ${tool.request.path}` : tool.name}
+          {tool.request ? `${tool.request.method} ${tool.request.url}` : tool.name}
         </Text>
         <Text size="xs" c="dimmed" lineClamp={2}>
           {tool.description}
@@ -151,7 +151,7 @@ export function ToolsSection({ server, canManage, drawer: { drawer, id, open, cl
           <ToolForm
             key={chosen?.id}
             serverId={server.id}
-            baseUrl={server.baseUrl}
+            baseUrls={server.baseUrls}
             tool={id ? chosen : undefined}
             onDone={close}
           />

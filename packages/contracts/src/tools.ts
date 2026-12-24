@@ -22,20 +22,28 @@ const nameSchema = z.string().trim().min(1, "Nomini kiriting").max(100, "Ko'pi b
 /** Written by `fetch` itself, or able to change where a request ends up. */
 const RESERVED_HEADER = /^(?:host|connection|content-length|content-type|transfer-encoding|accept|mcp-.*)$/i;
 
+export const TOOL_ADDRESSES_MAX = 20;
+
+const baseUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "Manzilni kiriting")
+  .max(500, "Ko'pi bilan 500 ta belgi")
+  .transform((value) => value.replace(/\/+$/, ""))
+  .refine(
+    // No login, query or fragment
+    (value) => /^https?:\/\/[^\s@?#]+$/i.test(value) && z.url().safeParse(value).success,
+    "Manzil noto'g'ri. Namuna: https://tizim.adliya.uz"
+  );
+
 const serverDetails = {
   name: nameSchema,
   description: optionalText(500),
-  baseUrl: z
-    .string()
-    .trim()
+  /** The one address of an MCP server, or the domains a REST API answers at */
+  baseUrls: z
+    .array(baseUrlSchema)
     .min(1, "Manzilni kiriting")
-    .max(500, "Ko'pi bilan 500 ta belgi")
-    .transform((value) => value.replace(/\/+$/, ""))
-    .refine(
-      // No login, query or fragment: paths are appended to it
-      (value) => /^https?:\/\/[^\s@?#]+$/i.test(value) && z.url().safeParse(value).success,
-      "Manzil noto'g'ri. Namuna: https://tizim.adliya.uz/api"
-    ),
+    .max(TOOL_ADDRESSES_MAX, `Ko'pi bilan ${TOOL_ADDRESSES_MAX} ta manzil`),
   authKind: z.enum(TOOL_AUTH_KINDS),
   /** Only for the `header` kind */
   authHeader: z
@@ -70,6 +78,8 @@ export const toolServerCreateSchema = z
   .object({ ...serverDetails, kind: z.enum(TOOL_SERVER_KINDS), secret: secretSchema })
   .superRefine((server, ctx) => {
     checkServer(server, ctx);
+    if (server.kind === "mcp" && server.baseUrls.length > 1)
+      ctx.addIssue({ code: "custom", path: ["baseUrls"], message: "MCP serverning manzili bitta bo'ladi" });
     if (server.authKind !== "none" && !server.secret)
       ctx.addIssue({ code: "custom", path: ["secret"], message: "Kalitni kiriting" });
   });
@@ -104,36 +114,40 @@ const paramSchema = z.object({
   required: z.boolean()
 });
 
-/** "/citizens/{pin}/licenses" → ["pin"] */
-export const placeholdersOf = (path: string): string[] =>
-  [...path.matchAll(/\{([^{}]*)\}/g)].map(([, name = ""]) => name);
+/** "https://…/citizens/{pin}/licenses" → ["pin"] */
+export const placeholdersOf = (url: string): string[] =>
+  [...url.matchAll(/\{([^{}]*)\}/g)].map(([, name = ""]) => name);
 
 export const toolRequestSchema = z
   .object({
     method: z.enum(TOOL_METHODS),
-    /** Appended to the address of the system */
-    path: z
+    /** Whole, with "{name}" where a parameter goes. The system must have its domain */
+    url: z
       .string()
       .trim()
-      .max(500, "Ko'pi bilan 500 ta belgi")
-      .regex(/^\/(?!\/)[^\s?#\\]*$/, "/ bilan boshlansin, ? va # bo'lmasin")
-      .refine((path) => !path.split("/").some((part) => part === "." || part === ".."), "Yo'lda . va .. bo'lmasin"),
+      .max(1000, "Ko'pi bilan 1000 ta belgi")
+      .regex(
+        /^https?:\/\/[^\s?#\\@/{}]+(?:\/[^\s?#\\]*)?$/i,
+        "To'liq manzilni kiriting: https://tizim.adliya.uz/licenses/{number}"
+      )
+      .refine((url) => z.url().safeParse(url).success, "Manzil noto'g'ri")
+      .refine((url) => !url.split("/").some((part) => part === "." || part === ".."), "Manzilda . va .. bo'lmasin"),
     params: z.array(paramSchema).max(TOOL_PARAMS_MAX, `Ko'pi bilan ${TOOL_PARAMS_MAX} ta parametr`)
   })
-  .superRefine(({ method, path, params }, ctx) => {
+  .superRefine(({ method, url, params }, ctx) => {
     const issue = (at: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path: at, message });
-    const placeholders = placeholdersOf(path);
+    const placeholders = placeholdersOf(url);
     for (const [index, { name, place, required }] of params.entries()) {
       if (params.findIndex((param) => param.name === name) < index)
         issue(["params", index, "name"], "Nom takrorlangan");
-      if (place === "path" && !placeholders.includes(name)) issue(["params", index, "name"], `Yo'lda {${name}} yo'q`);
-      if (place === "path" && !required) issue(["params", index, "required"], "Yo'ldagi parametr majburiy");
+      if (place === "path" && !placeholders.includes(name)) issue(["params", index, "name"], `Manzilda {${name}} yo'q`);
+      if (place === "path" && !required) issue(["params", index, "required"], "Manzildagi parametr majburiy");
       if (place === "body" && method === "GET") issue(["params", index, "place"], "GET so'rovida tana bo'lmaydi");
     }
     const missing = placeholders.filter(
       (name) => !params.some((param) => param.place === "path" && param.name === name)
     );
-    if (missing.length > 0) issue(["path"], `Parametrlarda yo'q: ${missing.map((name) => `{${name}}`).join(", ")}`);
+    if (missing.length > 0) issue(["url"], `Parametrlarda yo'q: ${missing.map((name) => `{${name}}`).join(", ")}`);
   });
 export type ToolRequest = z.output<typeof toolRequestSchema>;
 

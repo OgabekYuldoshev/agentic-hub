@@ -62,6 +62,8 @@ const ERRORS = {
   TOOL_SERVER_WRONG_KIND: ["CONFLICT", "Bu amal bunday turdagi tizimga to'g'ri kelmaydi"],
   TOOL_SECRET_REQUIRED: ["BAD_REQUEST", "Kalitni kiriting"],
   TOOL_SECRET_UNREADABLE: ["CONFLICT", "Saqlangan kalitni o'qib bo'lmadi, uni qayta kiriting"],
+  TOOL_ADDRESS_UNKNOWN: ["BAD_REQUEST", "Bu domen tizim manzillarida yo'q, avval uni tizimga qo'shing"],
+  TOOL_ADDRESS_IN_USE: ["CONFLICT", "Olib tashlangan manzilda toollar bor"],
   TOOL_UNAVAILABLE: ["BAD_GATEWAY", "Tizim bilan ishlab bo'lmadi"],
   TOOL_NOT_FOUND: ["NOT_FOUND", "Tool topilmadi"],
   TOOL_NAME_TAKEN: ["CONFLICT", "Tizimda bu nomli tool mavjud"],

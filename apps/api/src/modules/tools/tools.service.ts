@@ -46,7 +46,7 @@ export interface ToolServerView {
   name: string;
   description: string | null;
   kind: ToolServerKind;
-  baseUrl: string;
+  baseUrls: string[];
   authKind: ToolAuthKind;
   authHeader: string | null;
   /** The key itself never leaves the server */
@@ -90,6 +90,16 @@ const definitionOf = (tool: McpTool) => ({
   inputSchema: { ...tool.inputSchema, type: "object" } as Record<string, unknown>,
   declaredReadOnly: tool.annotations?.readOnlyHint === true
 });
+
+/** Of a REST API only the domains matter: its tools hold whole addresses. */
+const addressesOf = (kind: ToolServerKind, urls: string[]) =>
+  kind === "mcp" ? urls : [...new Set(urls.map((url) => new URL(url).origin))];
+
+function requireKnownAddress(server: ServerRow, { url }: ToolRequest): void {
+  const { origin } = new URL(url);
+  if (!server.baseUrls.includes(origin))
+    throw new AppError("TOOL_ADDRESS_UNKNOWN", { field: "request.url", detail: origin });
+}
 
 export function createToolsService(db: Database, secrets: SecretBox) {
   const usersOf = (executor: Executor, where: ReturnType<typeof and>) =>
@@ -154,17 +164,31 @@ export function createToolsService(db: Database, secrets: SecretBox) {
       throw new AppError("TOOL_OUTSIDE_NETWORK", { field: "isExternal", detail: namesOf(inside) });
   }
 
+  async function requireAddressesKept(tx: Transaction, id: string, baseUrls: string[]): Promise<void> {
+    const owned = await tx
+      .select({ title: tools.title, request: tools.request })
+      .from(tools)
+      .where(eq(tools.serverId, id));
+    const left = owned.filter(({ request }) => request && !baseUrls.includes(new URL(request.url).origin));
+    if (left.length > 0)
+      throw new AppError("TOOL_ADDRESS_IN_USE", {
+        field: "baseUrls",
+        detail: namesOf(left.map(({ title }) => ({ name: title })))
+      });
+  }
+
   /** The sealed key to save; `undefined` leaves the saved one. */
   function nextSecret(
     server: ServerRow,
-    { authKind, baseUrl, secret }: { authKind: ToolAuthKind; baseUrl: string; secret?: string }
+    { authKind, baseUrls, secret }: { authKind: ToolAuthKind; baseUrls: string[]; secret?: string }
   ): string | null | undefined {
     if (authKind === "none") return null;
     if (secret) return secrets.seal(secret, server.id);
     if (server.secretSealed === null || secret === "") throw new AppError("TOOL_SECRET_REQUIRED", { field: "secret" });
     // Otherwise anybody who may edit systems could send the saved key to a server of their own
-    if (originOf(baseUrl) !== originOf(server.baseUrl))
-      throw new AppError("TOOL_SECRET_REQUIRED", { field: "secret", detail: "server manzili o'zgardi" });
+    const known = server.baseUrls.map(originOf);
+    if (baseUrls.some((url) => !known.includes(originOf(url))))
+      throw new AppError("TOOL_SECRET_REQUIRED", { field: "secret", detail: "yangi manzil qo'shildi" });
     return undefined;
   }
 
@@ -180,7 +204,8 @@ export function createToolsService(db: Database, secrets: SecretBox) {
       { secret, authHeader, ...details }: z.output<typeof toolServerCreateSchema>
     ): Promise<ToolServerView> {
       const id = randomUUID();
-      const values = { ...details, authHeader: details.authKind === "header" ? authHeader : null };
+      const baseUrls = addressesOf(details.kind, details.baseUrls);
+      const values = { ...details, baseUrls, authHeader: details.authKind === "header" ? authHeader : null };
       await db
         .transaction(async (tx) => {
           await tx.insert(toolServers).values({
@@ -202,11 +227,15 @@ export function createToolsService(db: Database, secrets: SecretBox) {
       actor: Actor,
       { id, secret, authHeader, ...details }: z.output<typeof toolServerUpdateSchema>
     ): Promise<ToolServerView> {
-      const values = { ...details, authHeader: details.authKind === "header" ? authHeader : null };
       await db
         .transaction(async (tx) => {
           const { server, entity } = await lockServer(tx, id);
-          const secretSealed = nextSecret(server, { ...details, secret });
+          if (server.kind === "mcp" && details.baseUrls.length > 1)
+            throw new AppError("TOOL_SERVER_WRONG_KIND", { field: "baseUrls" });
+          const baseUrls = addressesOf(server.kind, details.baseUrls);
+          const values = { ...details, baseUrls, authHeader: details.authKind === "header" ? authHeader : null };
+          const secretSealed = nextSecret(server, { ...values, secret });
+          if (server.kind === "rest") await requireAddressesKept(tx, id, baseUrls);
           await checkUsers(tx, id, details);
           await tx
             .update(toolServers)
@@ -232,7 +261,7 @@ export function createToolsService(db: Database, secrets: SecretBox) {
         await recordAudit(tx, actor, {
           action: "TOOL_SERVER_DELETED",
           entity,
-          details: { kind: server.kind, baseUrl: server.baseUrl }
+          details: { kind: server.kind, baseUrls: server.baseUrls }
         });
       });
     },
@@ -331,6 +360,7 @@ export function createToolsService(db: Database, secrets: SecretBox) {
         .transaction(async (tx) => {
           const { server } = await lockServer(tx, serverId);
           if (server.kind !== "rest") throw new AppError("TOOL_SERVER_WRONG_KIND");
+          requireKnownAddress(server, values.request);
           const [tool] = await tx
             .insert(tools)
             .values({ serverId, ...values, inputSchema: inputSchemaOf(values.request) })
@@ -348,9 +378,18 @@ export function createToolsService(db: Database, secrets: SecretBox) {
     async updateTool(actor: Actor, { id, ...values }: z.output<typeof toolUpdateSchema>): Promise<void> {
       await db
         .transaction(async (tx) => {
+          // The system first, as everywhere: its addresses must stay as they are until the tool is saved
+          const [owner] = await tx
+            .select({ server: toolServers })
+            .from(toolServers)
+            .innerJoin(tools, eq(tools.serverId, toolServers.id))
+            .where(eq(tools.id, id))
+            .for("share", { of: toolServers });
+          if (!owner) throw new AppError("TOOL_NOT_FOUND");
           const { tool, entity } = await lockTool(tx, id);
           // What an MCP server says of its tools is not ours to change
           if (tool.request === null) throw new AppError("TOOL_SERVER_WRONG_KIND");
+          requireKnownAddress(owner.server, values.request);
           const users = values.access === "WRITE" ? await usersOf(tx, eq(tools.id, id)) : [];
           if (users.length > 0) throw new AppError("TOOL_IN_USE", { field: "access", detail: namesOf(users) });
           await tx

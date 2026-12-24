@@ -11,10 +11,10 @@ export const MCP_TOOLS_MAX = 300;
 
 export type McpTool = ListToolsResult["tools"][number];
 
-export function connectMcp({ baseUrl, headers }: ServerAccess): Promise<MCPClient> {
+export function connectMcp({ baseUrls: [url = ""], headers }: ServerAccess): Promise<MCPClient> {
   return createMCPClient({
     // Older servers speak over SSE, and by custom under this path
-    transport: { type: /\/sse$/.test(baseUrl) ? "sse" : "http", url: baseUrl, headers, redirect: "error" },
+    transport: { type: /\/sse$/.test(url) ? "sse" : "http", url, headers, redirect: "error" },
     initializationOptions: { timeout: CONNECT_TIMEOUT_MS },
     // Failures of a call come from the call itself
     onUncaughtError: () => undefined

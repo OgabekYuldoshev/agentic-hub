@@ -90,7 +90,8 @@ Agentlar javob qidiradigan hujjatlar, `/admin/knowledge` da. Bitta baza bir nech
 
 Agentlar javob berishda murojaat qiladigan tizimlar, `/admin/tools` da. Kod `modules/tools` da.
 
-- Ulanish ikki xil. **MCP server** toollar ro'yxatini o'zi beradi ("Toollarni yangilash"), **REST API** da har bir so'rov tool sifatida qo'lda yoziladi (yo'l, parametrlar, tavsif). Model toolni tavsifiga qarab tanlaydi.
+- Ulanish ikki xil. **MCP server** toollar ro'yxatini o'zi beradi ("Toollarni yangilash"), **REST API** da har bir so'rov tool sifatida qo'lda yoziladi (to'liq URL, parametrlar, tavsif). Model toolni tavsifiga qarab tanlaydi.
+- REST tizimda bir nechta domen bo'lishi mumkin. Tool va kalit faqat shu domenlarga murojaat qiladi. Yangi domen qo'shilsa, kalit qayta so'raladi. Domenning kaliti yoki ichki/tashqi belgisi boshqacha bo'lsa, uni alohida tizim qiling.
 - Har bir tool "O'qiydi" yoki "O'zgartiradi" deb belgilanadi. Agentlar faqat birinchisini ishlatadi. MCP tooli server `readOnlyHint` bergan bo'lsagina ochiq keladi, qolganini administrator ochadi. Server keyin bu belgini qaytarib olsa, tool yopiladi.
 - "Faqat ichki" tizim toollari faqat `internalOnly` agentga ulanadi, bunday agentga esa tashqi tizim ulanmaydi. Buni ikkala tomondan ham buzib bo'lmaydi.
 - Kalit AI ulanishlardagi kabi shifrlanadi, manzil o'zgarsa qayta so'raladi, redirect'lar rad etiladi. Kalit umumiy: tizim savol bergan xodimni bilmaydi, shuning uchun unga faqat kerakli o'qish huquqini bering.

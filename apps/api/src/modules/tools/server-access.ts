@@ -8,18 +8,19 @@ type ServerRow = typeof schema.toolServers.$inferSelect;
 /** Everything needed to call a system, with the key in the clear: never return it from a service. */
 export interface ServerAccess {
   id: string;
-  baseUrl: string;
+  /** The key goes to these only */
+  baseUrls: string[];
   headers: Record<string, string>;
 }
 
 export function accessOf(secrets: SecretBox, server: ServerRow): ServerAccess {
-  const { id, baseUrl, authKind, authHeader, secretSealed } = server;
-  if (authKind === "none") return { id, baseUrl, headers: {} };
+  const { id, baseUrls, authKind, authHeader, secretSealed } = server;
+  if (authKind === "none") return { id, baseUrls, headers: {} };
   const secret = secretSealed && secrets.open(secretSealed, id);
   if (!secret) throw new AppError("TOOL_SECRET_UNREADABLE");
   return {
     id,
-    baseUrl,
+    baseUrls,
     headers: authKind === "bearer" ? { authorization: `Bearer ${secret}` } : { [authHeader ?? "x-api-key"]: secret }
   };
 }

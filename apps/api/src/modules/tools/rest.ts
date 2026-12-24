@@ -1,6 +1,7 @@
 import type { ToolParamType, ToolRequest } from "@adliya/contracts";
 import { z } from "zod";
 
+import { AppError } from "../../core/errors.ts";
 import { strictFetch } from "../../core/outgoing.ts";
 import { type ServerAccess, ToolFailure } from "./server-access.ts";
 
@@ -56,7 +57,7 @@ async function readText(response: Response): Promise<string> {
 }
 
 export async function callRestTool(
-  { baseUrl, headers }: ServerAccess,
+  { baseUrls, headers }: ServerAccess,
   request: ToolRequest,
   input: Record<string, unknown>,
   signal: AbortSignal | undefined
@@ -69,12 +70,14 @@ export async function callRestTool(
   const at = (wanted: string) => given.filter(({ place }) => place === wanted);
 
   const parts = new Map(at("path").map(({ name, value }) => [name, pathPart(name, String(value))]));
-  const path = request.path.replace(/\{([^{}]*)\}/g, (_, name: string) => parts.get(name) ?? "");
+  const url = request.url.replace(/\{([^{}]*)\}/g, (_, name: string) => parts.get(name) ?? "");
+  // Saving a tool checks it as well, but this is where the key leaves
+  if (!baseUrls.includes(new URL(url).origin)) throw new AppError("TOOL_ADDRESS_UNKNOWN");
   const query = new URLSearchParams(at("query").map(({ name, value }) => [name, String(value)])).toString();
   const isPost = request.method === "POST";
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
 
-  const response = await strictFetch(`${baseUrl}${path}${query && `?${query}`}`, {
+  const response = await strictFetch(`${url}${query && `?${query}`}`, {
     method: request.method,
     headers: {
       accept: "application/json, text/*;q=0.9",
