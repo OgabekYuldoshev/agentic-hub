@@ -38,8 +38,16 @@ export const knowledgeDocumentListSchema = pageSchema.extend({
   sort: sortSchema(["name", "createdAt"]).optional()
 });
 
+/** The text of a document as it was read, in order. */
+export const knowledgePassageListSchema = pageSchema.extend({
+  documentId: idSchema,
+  search: z.string().trim().max(100).optional()
+});
+
 export const knowledgeSearchSchema = z.object({
   knowledgeBaseId: idSchema,
+  /** Only in this document of the base */
+  documentId: idSchema.optional(),
   query: z
     .string()
     .trim()

@@ -3,10 +3,10 @@ import { Badge, Button, Group, Stack, Text } from "@mantine/core";
 import { ChatCircleTextIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
-import { AiModelActionsMenu, AiModelForm } from "@/features/ai-manage";
+import { AiModelActionsMenu, AiModelForm, KnowledgeModelSelect } from "@/features/ai-manage";
 import { AiModelCheck } from "@/features/ai-playground";
 
-import { AiActiveBadge, AiLocationBadge, type AiModel } from "@/entities/ai-model";
+import { AI_MODEL_PURPOSE_LABELS, AiActiveBadge, AiLocationBadge, type AiModel } from "@/entities/ai-model";
 import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
@@ -55,6 +55,7 @@ export function ModelsSection({ tabs }: { tabs: ReactNode }) {
       header: "Imkoniyatlari",
       render: (model) => (
         <Group gap={4}>
+          {model.purpose === "EMBEDDING" && <Badge variant="light">{AI_MODEL_PURPOSE_LABELS.EMBEDDING}</Badge>}
           {model.supportsTools && <Badge variant="light">Tool</Badge>}
           {model.supportsVision && <Badge variant="light">Rasm</Badge>}
           {model.contextWindow !== null && (
@@ -98,6 +99,7 @@ export function ModelsSection({ tabs }: { tabs: ReactNode }) {
         )}
       </Group>
       <FormErrorAlert error={error} />
+      {models && <KnowledgeModelSelect models={models} canManage={canManage} />}
       <DataTable
         columns={columns}
         rows={models}

@@ -41,7 +41,7 @@ function CheckResult({ turn }: { turn: ChatTurn }) {
 
 /** Does the model answer at all? One fixed question; leaving stops it. For a real conversation see `AgentTrial`. */
 export function AiModelCheck({ models }: { models: AiModel[] }) {
-  const usable = models.filter((model) => model.isActive && model.provider.isActive);
+  const usable = models.filter((model) => model.purpose === "CHAT" && model.isActive && model.provider.isActive);
   const [modelId, setModelId] = useState<string | null>(null);
   const { turns, running, ask, retry, clear } = useConversation();
   const model = usable.find(({ id }) => id === modelId);

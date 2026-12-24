@@ -1,6 +1,12 @@
-import type { AiTryEvent, aiModelCreateSchema, aiModelTrySchema, aiModelUpdateSchema } from "@adliya/contracts";
+import type {
+  AiModelPurpose,
+  AiTryEvent,
+  aiModelCreateSchema,
+  aiModelTrySchema,
+  aiModelUpdateSchema
+} from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
-import type { LanguageModel } from "ai";
+import type { EmbeddingModel, LanguageModel } from "ai";
 import { asc, eq } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -9,10 +15,10 @@ import { recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import type { SecretBox } from "../../core/secret-box.ts";
 import { accessOf } from "./ai-providers.service.ts";
-import { languageModel } from "./provider-client.ts";
+import { embeddingModel, languageModel } from "./provider-client.ts";
 import { streamAnswer } from "./stream-answer.ts";
 
-const { agents, aiModels, aiProviders } = schema;
+const { agents, aiModels, aiProviders, knowledgeSettings } = schema;
 
 /** Reasoning counts too, and a small local model may reason for long */
 const TRY_MAX_TOKENS = 4096;
@@ -22,6 +28,7 @@ type TryInput = z.output<typeof aiModelTrySchema>;
 export interface AiModelView {
   id: string;
   name: string;
+  purpose: AiModelPurpose;
   modelId: string;
   contextWindow: number | null;
   supportsTools: boolean;
@@ -52,6 +59,7 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
       .select({
         id: aiModels.id,
         name: aiModels.name,
+        purpose: aiModels.purpose,
         modelId: aiModels.modelId,
         contextWindow: aiModels.contextWindow,
         supportsTools: aiModels.supportsTools,
@@ -80,11 +88,14 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
     return { model, entity: { type: "AiModel" as const, id, label: model.name } };
   }
 
-  /**
-   * A model profile ready for the AI SDK. The only way to a model: it refuses switched-off ones and never falls back
-   * to another, which could send data meant for a local model outside.
-   */
-  async function resolve(id: string): Promise<ResolvedModel> {
+  /** The vectors of all documents depend on it, so it may neither go nor become another model unnoticed. */
+  async function requireNotForKnowledge(tx: Transaction, id: string, field?: string): Promise<void> {
+    const used = await tx.$count(knowledgeSettings, eq(knowledgeSettings.embeddingModelId, id));
+    if (used > 0) throw new AppError("KNOWLEDGE_MODEL_IN_USE", { field });
+  }
+
+  /** Refuses switched-off models and never falls back to another, which could send data meant for a local one outside. */
+  async function find(id: string, purpose: AiModelPurpose) {
     const [row] = await db
       .select({ profile: aiModels, provider: aiProviders })
       .from(aiModels)
@@ -92,16 +103,27 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
       .where(eq(aiModels.id, id));
     if (!row) throw new AppError("AI_MODEL_NOT_FOUND");
     const { profile, provider } = row;
+    if (profile.purpose !== purpose) throw new AppError("AI_MODEL_WRONG_PURPOSE");
     if (!profile.isActive || !provider.isActive) throw new AppError("AI_MODEL_DISABLED");
-    return {
-      model: languageModel(accessOf(secrets, provider), profile.modelId),
-      profile,
-      isExternal: provider.isExternal
-    };
+    return { profile, access: accessOf(secrets, provider), isExternal: provider.isExternal };
+  }
+
+  /** A model that answers, ready for the AI SDK. With `resolveEmbedding` the only way to a model. */
+  async function resolve(id: string): Promise<ResolvedModel> {
+    const { profile, access, isExternal } = await find(id, "CHAT");
+    return { model: languageModel(access, profile.modelId), profile, isExternal };
+  }
+
+  /** The model that turns documents into vectors. It must stand inside the network. */
+  async function resolveEmbedding(id: string): Promise<{ model: EmbeddingModel; modelId: string }> {
+    const { profile, access, isExternal } = await find(id, "EMBEDDING");
+    if (isExternal) throw new AppError("KNOWLEDGE_MODEL_EXTERNAL");
+    return { model: embeddingModel(access, profile.modelId), modelId: profile.modelId };
   }
 
   return {
     resolve,
+    resolveEmbedding,
 
     /** All of them: there are only a few. */
     list: (): Promise<AiModelView[]> => selectViews().orderBy(asc(aiModels.name)),
@@ -125,7 +147,8 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
     async update(actor: Actor, { id, ...changes }: z.output<typeof aiModelUpdateSchema>): Promise<AiModelView> {
       await db
         .transaction(async (tx) => {
-          const { entity } = await lockModel(tx, id);
+          const { model, entity } = await lockModel(tx, id);
+          if (changes.modelId !== model.modelId) await requireNotForKnowledge(tx, id, "modelId");
           await tx.update(aiModels).set(changes).where(eq(aiModels.id, id));
           await recordAudit(tx, actor, { action: "AI_MODEL_UPDATED", entity, details: changes });
         })
@@ -139,6 +162,7 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
         const users = await tx.select({ name: agents.name }).from(agents).where(eq(agents.modelId, id)).limit(3);
         if (users.length > 0)
           throw new AppError("AI_MODEL_IN_USE", { detail: users.map(({ name }) => name).join(", ") });
+        await requireNotForKnowledge(tx, id);
         await tx.delete(aiModels).where(eq(aiModels.id, id));
         await recordAudit(tx, actor, { action: "AI_MODEL_DELETED", entity, details: { modelId: model.modelId } });
       });

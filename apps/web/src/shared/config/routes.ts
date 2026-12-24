@@ -30,3 +30,6 @@ export const agentPath = (id: string) => `${ROUTES.agents}/${id}`;
 
 /** A knowledge base's own page. */
 export const knowledgeBasePath = (id: string) => `${ROUTES.knowledge}/${id}`;
+
+/** A document of a knowledge base: its text. */
+export const knowledgeDocumentPath = (baseId: string, id: string) => `${knowledgeBasePath(baseId)}/documents/${id}`;

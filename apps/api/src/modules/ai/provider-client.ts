@@ -34,14 +34,16 @@ export function languageModel({ kind, baseUrl, apiKey }: ProviderAccess, modelId
   })(modelId);
 }
 
-/** Turns texts into vectors. Its server is set up by the environment, not by administrators. */
-export const embeddingModel = ({ baseUrl, apiKey }: Omit<ProviderAccess, "kind">, modelId: string): EmbeddingModel =>
-  createOpenAICompatible({
+/** Turns texts into vectors. Claude has no such models. */
+export function embeddingModel({ kind, baseUrl, apiKey }: ProviderAccess, modelId: string): EmbeddingModel {
+  if (kind === "anthropic") throw new AppError("AI_MODEL_WRONG_PURPOSE");
+  return createOpenAICompatible({
     name: "embeddings",
     baseURL: requireUrl(baseUrl),
     apiKey: apiKey ?? undefined,
     fetch: strictFetch
   }).embeddingModel(modelId);
+}
 
 const modelListSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
 

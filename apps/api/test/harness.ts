@@ -18,7 +18,7 @@ export const ADMIN = { email: "admin@adliya.uz", password: "Admin12345" };
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://adliya:adliya@localhost:5436";
 
 /** The real app on a database of its own (made for one test file, dropped after it) and the SeaweedFS of compose. */
-export async function startApp(name: string, options: { embeddingsUrl?: string } = {}) {
+export async function startApp(name: string) {
   const database = `adliya_test_${name}`;
   const maintenance = new pg.Client({ connectionString: `${SERVER}/postgres` });
   await maintenance.connect();
@@ -39,10 +39,6 @@ export async function startApp(name: string, options: { embeddingsUrl?: string }
     QDRANT_URL: process.env.QDRANT_URL ?? "http://localhost:6336",
     QDRANT_API_KEY: "adliya-qdrant-dev-key",
     AI_KEYS_SECRET: "integration-tests-ai-keys-secret-0123456789",
-    // Nothing listens there unless a test brings a server of its own
-    EMBEDDINGS_URL: options.embeddingsUrl ?? "http://127.0.0.1:9/v1",
-    EMBEDDINGS_MODEL: "test-embeddings",
-    EMBEDDINGS_API_KEY: "good-key",
     KNOWLEDGE_COLLECTION: database
   });
   await migrateDatabase(env.DATABASE_URL, fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url)));

@@ -73,12 +73,13 @@ function explainViolation(error: unknown): never {
  */
 async function lockLocation(tx: Transaction, modelId: string): Promise<{ isExternal: boolean }> {
   const [found] = await tx
-    .select({ isExternal: aiProviders.isExternal })
+    .select({ isExternal: aiProviders.isExternal, purpose: aiModelsTable.purpose })
     .from(aiModelsTable)
     .innerJoin(aiProviders, eq(aiProviders.id, aiModelsTable.providerId))
     .where(eq(aiModelsTable.id, modelId))
     .for("share");
   if (!found) throw new AppError("AI_MODEL_NOT_FOUND", { field: "modelId" });
+  if (found.purpose !== "CHAT") throw new AppError("AI_MODEL_WRONG_PURPOSE", { field: "modelId" });
   return found;
 }
 

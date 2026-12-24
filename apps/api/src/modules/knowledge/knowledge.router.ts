@@ -4,6 +4,7 @@ import {
   knowledgeBaseListSchema,
   knowledgeBaseUpdateSchema,
   knowledgeDocumentListSchema,
+  knowledgePassageListSchema,
   knowledgeSearchSchema
 } from "@adliya/contracts";
 import { z } from "zod";
@@ -33,11 +34,32 @@ export const knowledgeRouter = router({
       .input(byId)
       .mutation(({ ctx, input }) => ctx.services.knowledge.removeBase(ctx.actor, input.id))
   }),
+  /** The model all bases are searched with. Chosen by whoever manages the AI models */
+  model: router({
+    get: permitted({ anyOf: ["KNOWLEDGE_READ", "AI_MODEL_READ"] }).query(({ ctx }) =>
+      ctx.services.knowledgeModel.get()
+    ),
+    impact: permitted("AI_MODEL_MANAGE")
+      .input(byId)
+      .query(({ ctx, input }) => ctx.services.knowledgeModel.impact(input.id)),
+    choose: permitted("AI_MODEL_MANAGE")
+      .input(byId)
+      .mutation(async ({ ctx, input }) => {
+        await ctx.services.knowledgeModel.choose(ctx.actor, input.id);
+        ctx.services.knowledgeIndexer.wake();
+      })
+  }),
   /** Downloads go through `GET /api/knowledge-documents/:id`. */
   documents: router({
     list: permitted("KNOWLEDGE_READ")
       .input(knowledgeDocumentListSchema)
       .query(({ ctx, input }) => ctx.services.knowledge.listDocuments(input)),
+    get: permitted("KNOWLEDGE_READ")
+      .input(byId)
+      .query(({ ctx, input }) => ctx.services.knowledge.getDocument(input.id)),
+    passages: permitted("KNOWLEDGE_READ")
+      .input(knowledgePassageListSchema)
+      .query(({ ctx, input }) => ctx.services.knowledge.listPassages(input)),
     upload: permitted("KNOWLEDGE_MANAGE")
       .input(documentForm)
       .mutation(({ ctx, input }) => ctx.services.knowledge.addDocument(ctx.actor, input)),

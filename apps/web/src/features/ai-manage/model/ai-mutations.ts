@@ -8,7 +8,11 @@ function useSaved(message: string) {
   const queryClient = useQueryClient();
   return {
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: trpc.ai.pathKey() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: trpc.ai.pathKey() }),
+        // The knowledge bases say whether their model works
+        queryClient.invalidateQueries({ queryKey: trpc.knowledge.pathKey() })
+      ]);
       toast.success(message);
     }
   };
@@ -32,6 +36,18 @@ export const useUpdateAiModel = () =>
   useMutation(trpc.ai.models.update.mutationOptions({ ...inForm, ...useSaved("O'zgarishlar saqlandi") }));
 
 export const useDeleteAiModel = () => useMutation(trpc.ai.models.remove.mutationOptions(useSaved("Model o'chirildi")));
+
+/** How many documents another model would have to process again. Asked anew each time. */
+export function useKnowledgeModelImpact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      queryClient.fetchQuery({ ...trpc.knowledge.model.impact.queryOptions({ id }), staleTime: 0 })
+  });
+}
+
+export const useChooseKnowledgeModel = () =>
+  useMutation(trpc.knowledge.model.choose.mutationOptions(useSaved("Bilim bazalari modeli tanlandi")));
 
 /** Connects to the provider now, whatever is cached. */
 export function useCheckAiProvider() {

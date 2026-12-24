@@ -7,6 +7,10 @@ import type { KnowledgePassage } from "./knowledge.ts";
 export const AI_PROVIDER_KINDS = ["openai-compatible", "anthropic"] as const;
 export type AiProviderKind = (typeof AI_PROVIDER_KINDS)[number];
 
+/** CHAT models answer. EMBEDDING ones only turn texts into vectors, for the search in knowledge bases. */
+export const AI_MODEL_PURPOSES = ["CHAT", "EMBEDDING"] as const;
+export type AiModelPurpose = (typeof AI_MODEL_PURPOSES)[number];
+
 export const AI_PROMPT_MAX = 4000;
 /** Questions with their answers that go along with a new question */
 export const AI_TRY_HISTORY_MAX = 20;
@@ -77,10 +81,11 @@ const modelDetails = {
 
 export const aiModelCreateSchema = z.object({
   providerId: z.uuid("Ulanishni tanlang"),
+  purpose: z.enum(AI_MODEL_PURPOSES),
   ...modelDetails
 });
 
-/** A model stays with its provider: moving it could send its data to another place unnoticed. */
+/** A model stays with its provider: moving it could send its data to another place unnoticed. Nor does its purpose change. */
 export const aiModelUpdateSchema = z.object({ id: idSchema, ...modelDetails });
 
 /** What a trial run is asked. */

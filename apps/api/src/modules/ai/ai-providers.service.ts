@@ -10,7 +10,7 @@ import { AppError, violatedConstraint } from "../../core/errors.ts";
 import type { SecretBox } from "../../core/secret-box.ts";
 import { listProviderModels, type ProviderAccess } from "./provider-client.ts";
 
-const { agents, aiModels, aiProviders } = schema;
+const { agents, aiModels, aiProviders, knowledgeSettings } = schema;
 
 type ProviderRow = typeof aiProviders.$inferSelect;
 
@@ -60,6 +60,16 @@ async function requireNoInternalAgents(tx: Transaction, providerId: string): Pro
       field: "isExternal",
       detail: users.map(({ name }) => name).join(", ")
     });
+}
+
+/** Every document of the knowledge bases passes through their model. */
+async function requireNoKnowledgeModel(tx: Transaction, providerId: string): Promise<void> {
+  const [used] = await tx
+    .select({ name: aiModels.name })
+    .from(knowledgeSettings)
+    .innerJoin(aiModels, eq(aiModels.id, knowledgeSettings.embeddingModelId))
+    .where(eq(aiModels.providerId, providerId));
+  if (used) throw new AppError("KNOWLEDGE_MODEL_IN_USE", { field: "isExternal", detail: used.name });
 }
 
 export function createAiProvidersService(db: Database, secrets: SecretBox) {
@@ -133,7 +143,10 @@ export function createAiProvidersService(db: Database, secrets: SecretBox) {
             throw new AppError("AI_KEY_REQUIRED", { field: "apiKey", detail: "server manzili o'zgardi" });
 
           const values = { ...details, isExternal: leavesNetwork(provider.kind, isExternal) };
-          if (values.isExternal && !provider.isExternal) await requireNoInternalAgents(tx, id);
+          if (values.isExternal && !provider.isExternal) {
+            await requireNoInternalAgents(tx, id);
+            await requireNoKnowledgeModel(tx, id);
+          }
           const sealed = apiKey ? secrets.seal(apiKey, id) : null;
           await tx
             .update(aiProviders)

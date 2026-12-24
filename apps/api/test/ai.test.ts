@@ -35,7 +35,13 @@ function makeProvider(input: Partial<ProviderInput> = {}) {
   });
 }
 
-const modelInput = { contextWindow: 8192, supportsTools: true, supportsVision: false, isActive: true };
+const modelInput = {
+  purpose: "CHAT" as const,
+  contextWindow: 8192,
+  supportsTools: true,
+  supportsVision: false,
+  isActive: true
+};
 
 function makeModel(providerId: string, modelId = "model-a") {
   serial += 1;

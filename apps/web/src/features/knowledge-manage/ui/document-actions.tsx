@@ -6,8 +6,15 @@ import type { KnowledgeDocument } from "@/entities/knowledge";
 
 import { useDeleteDocument, useRetryDocument } from "../model/knowledge-mutations.ts";
 
-/** Without `canManage` a document can only be downloaded. */
-export function DocumentActions({ document, canManage }: { document: KnowledgeDocument; canManage: boolean }) {
+interface DocumentActionsProps {
+  document: KnowledgeDocument;
+  /** Without it a document can only be downloaded */
+  canManage: boolean;
+  /** For the page of the document itself, which is then gone */
+  onDeleted?: () => void;
+}
+
+export function DocumentActions({ document, canManage, onDeleted }: DocumentActionsProps) {
   const { mutate: retry, isPending: retrying } = useRetryDocument();
   const { mutate: remove } = useDeleteDocument();
 
@@ -19,7 +26,7 @@ export function DocumentActions({ document, canManage }: { document: KnowledgeDo
       ),
       labels: { confirm: "O'chirish", cancel: "Bekor qilish" },
       confirmProps: { color: "red" },
-      onConfirm: () => remove({ id: document.id })
+      onConfirm: () => remove({ id: document.id }, { onSuccess: onDeleted })
     });
 
   return (

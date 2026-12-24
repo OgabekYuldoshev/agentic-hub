@@ -1,9 +1,7 @@
 import type { QdrantClient } from "@qdrant/js-client-rest";
 
-import type { Env } from "../../core/env.ts";
-
 /** Raise it when texts are cut or prepared differently: every document is then processed again */
-const FORMAT = 1;
+const FORMAT = 2;
 const BATCH = 256;
 
 export interface VectorPoint {
@@ -14,18 +12,33 @@ export interface VectorPoint {
   documentId: string;
 }
 
+interface Scope {
+  knowledgeBaseIds: string[];
+  /** Further limits it to one document */
+  documentId?: string;
+}
+
+/** The collection of a model. Vectors of different models cannot be compared, so each model has its own. */
+export function collectionName(prefix: string, modelId: string): string {
+  // Ollama takes a name without a tag for ":latest"
+  const model = modelId
+    .toLowerCase()
+    .replace(/:latest$/, "")
+    .replace(/[^a-z0-9]+/g, "_");
+  return `${prefix}_${model}_v${FORMAT}`;
+}
+
 /** The vectors of the chunks in Qdrant. It holds no text, only what is needed to find a chunk and to filter by. */
-export function createVectorIndex(qdrant: QdrantClient, env: Pick<Env, "KNOWLEDGE_COLLECTION" | "EMBEDDINGS_MODEL">) {
-  // Vectors of different models cannot be compared, so each has a collection of its own
-  const model = env.EMBEDDINGS_MODEL.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  const name = `${env.KNOWLEDGE_COLLECTION}_${model}_v${FORMAT}`;
+export function createVectorIndex(qdrant: QdrantClient, name: string) {
   let ready = false;
 
   const exists = async () => (await qdrant.collectionExists(name)).exists;
 
   async function ensure(size: number): Promise<void> {
-    if (ready) return;
-    if (!(await exists())) {
+    const present = await exists();
+    // It is dropped when another model is chosen
+    if (ready && present) return;
+    if (!present) {
       await qdrant.createCollection(name, { vectors: { size, distance: "Cosine" } }).catch(async (error: unknown) => {
         // Another instance was faster
         if (!(await exists())) throw error;
@@ -58,11 +71,16 @@ export function createVectorIndex(qdrant: QdrantClient, env: Pick<Env, "KNOWLEDG
     },
 
     /** The closest chunks of these bases, and of no other. */
-    async search(vector: number[], knowledgeBaseIds: string[], limit: number, minScore: number) {
+    async search(vector: number[], { knowledgeBaseIds, documentId }: Scope, limit: number, minScore: number) {
       if (!(await exists())) return [];
       const { points } = await qdrant.query(name, {
         query: vector,
-        filter: { must: [{ key: "knowledgeBaseId", match: { any: knowledgeBaseIds } }] },
+        filter: {
+          must: [
+            { key: "knowledgeBaseId", match: { any: knowledgeBaseIds } },
+            ...(documentId ? [{ key: "documentId", match: { value: documentId } }] : [])
+          ]
+        },
         limit,
         score_threshold: minScore
       });
@@ -75,6 +93,10 @@ export function createVectorIndex(qdrant: QdrantClient, env: Pick<Env, "KNOWLEDG
         wait: true,
         filter: { must: [{ key: "documentId", match: { value: documentId } }] }
       });
+    },
+
+    async drop(): Promise<void> {
+      if (await exists()) await qdrant.deleteCollection(name);
     },
 
     async removePoints(ids: string[]): Promise<void> {

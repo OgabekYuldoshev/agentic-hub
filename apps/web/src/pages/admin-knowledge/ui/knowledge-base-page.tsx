@@ -10,7 +10,7 @@ import {
   useUploadDocuments
 } from "@/features/knowledge-manage";
 
-import { InternalOnlyBadge, type KnowledgeBase } from "@/entities/knowledge";
+import { InternalOnlyBadge, type KnowledgeBase, KnowledgeModelAlert } from "@/entities/knowledge";
 import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
@@ -74,6 +74,7 @@ export function KnowledgeBasePage() {
                 </Text>
               </Group>
             </Stack>
+            <KnowledgeModelAlert />
             {canManage ? <DocumentDropZone uploads={uploads}>{documentsOf(base)}</DocumentDropZone> : documentsOf(base)}
             <SideDrawer opened={canManage && drawer === "edit"} onClose={close} title="Bilim bazasini tahrirlash">
               {drawer === "edit" && <KnowledgeBaseForm base={base} onDone={close} />}

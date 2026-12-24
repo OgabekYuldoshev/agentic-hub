@@ -4,8 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { AppError } from "../../core/errors.ts";
 import { describeFailure } from "../ai/provider-client.ts";
-import type { Embedder } from "./embedder.ts";
-import type { VectorIndex } from "./vector-index.ts";
+import type { KnowledgeModel } from "./knowledge-model.ts";
 
 const { knowledgeBases, knowledgeChunks, knowledgeDocuments } = schema;
 
@@ -22,21 +21,26 @@ interface Question {
   prompt: string;
   /** Earlier turns, for questions like "and how much is it?" */
   history?: { prompt: string }[];
+  /** Only in this document */
+  documentId?: string;
 }
 
 export type Search = (ids: string[], question: Question, signal?: AbortSignal) => Promise<KnowledgePassage[]>;
 
 /** The passages closest in meaning to a question, best first. Whoever calls it checks the right to these bases. */
-export function createSearch(db: Database, embedder: Embedder, index: VectorIndex): Search {
-  return async (ids, { prompt, history = [] }, signal) => {
+export function createSearch(db: Database, knowledgeModel: Pick<KnowledgeModel, "current">): Search {
+  return async (ids, { prompt, history = [], documentId }, signal) => {
     if (ids.length === 0) return [];
     const previous = history.at(-1)?.prompt;
     const queries = previous ? [prompt, `${previous}\n${prompt}`] : [prompt];
 
     const scores = new Map<string, number>();
     try {
-      const vectors = await embedder(queries, signal);
-      const found = await Promise.all(vectors.map((vector) => index.search(vector, ids, CANDIDATES, MIN_SCORE)));
+      const { embed, index } = await knowledgeModel.current();
+      const vectors = await embed(queries, signal);
+      const found = await Promise.all(
+        vectors.map((vector) => index.search(vector, { knowledgeBaseIds: ids, documentId }, CANDIDATES, MIN_SCORE))
+      );
       for (const { id, score } of found.flat()) scores.set(id, Math.max(score, scores.get(id) ?? 0));
     } catch (error) {
       throw new AppError("KNOWLEDGE_UNAVAILABLE", { detail: describeFailure(error) });

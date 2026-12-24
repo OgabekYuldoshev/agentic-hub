@@ -5,6 +5,8 @@ import { createdAt, id, updatedAt } from "./columns.ts";
 
 export const aiProviderKind = pgEnum("ai_provider_kind", ["openai-compatible", "anthropic"]);
 
+export const aiModelPurpose = pgEnum("ai_model_purpose", ["CHAT", "EMBEDDING"]);
+
 /** Where models run: a server of our own or a cloud API. */
 export const aiProviders = pgTable(
   "ai_providers",
@@ -34,6 +36,7 @@ export const aiModels = pgTable(
       .notNull()
       .references(() => aiProviders.id, { onDelete: "restrict" }),
     name: text().notNull(),
+    purpose: aiModelPurpose().notNull().default("CHAT"),
     modelId: text().notNull(),
     contextWindow: integer(),
     supportsTools: boolean().notNull(),

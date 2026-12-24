@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -14,9 +15,23 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { agents } from "./agents.ts";
+import { aiModels } from "./ai.ts";
 import { createdAt, id, updatedAt } from "./columns.ts";
 
 export const knowledgeDocumentStatus = pgEnum("knowledge_document_status", ["QUEUED", "PROCESSING", "READY", "FAILED"]);
+
+/** One row at most. The model is common to all bases: vectors of different models cannot be searched together. */
+export const knowledgeSettings = pgTable(
+  "knowledge_settings",
+  {
+    id: integer().primaryKey().default(1),
+    embeddingModelId: uuid()
+      .notNull()
+      .references(() => aiModels.id, { onDelete: "restrict" }),
+    updatedAt: updatedAt()
+  },
+  (t) => [check("knowledge_settings_single_row", sql`${t.id} = 1`)]
+);
 
 /** Documents on one subject. Several agents may use the same one. */
 export const knowledgeBases = pgTable(
@@ -93,6 +108,8 @@ export const knowledgeCleanups = pgTable(
   {
     documentId: uuid().primaryKey(),
     storageKey: text().notNull(),
+    /** The vector collection it was in */
+    indexedIn: text(),
     runAt: timestamp({ withTimezone: true }).notNull().defaultNow()
   },
   (t) => [index("knowledge_cleanups_run_at_idx").on(t.runAt)]

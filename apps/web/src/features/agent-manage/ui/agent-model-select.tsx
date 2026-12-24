@@ -20,13 +20,15 @@ export function AgentModelSelect({ internalOnly, ...props }: AgentModelSelectPro
       allowDeselect={false}
       nothingFoundMessage="Model topilmadi"
       {...props}
-      data={models.map(({ id, name, isActive, provider }) => ({
-        value: id,
-        label: [name, provider.isExternal && "tashqi", !(isActive && provider.isActive) && "o'chiq"]
-          .filter(Boolean)
-          .join(" · "),
-        disabled: internalOnly && provider.isExternal
-      }))}
+      data={models
+        .filter(({ purpose }) => purpose === "CHAT")
+        .map(({ id, name, isActive, provider }) => ({
+          value: id,
+          label: [name, provider.isExternal && "tashqi", !(isActive && provider.isActive) && "o'chiq"]
+            .filter(Boolean)
+            .join(" · "),
+          disabled: internalOnly && provider.isExternal
+        }))}
     />
   );
 }

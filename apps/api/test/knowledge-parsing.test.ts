@@ -97,6 +97,18 @@ it("reads a CSV whatever its delimiter, keeps numbers as written, and does not t
   await expect(read("\n;;\n")).rejects.toThrow("ma'lumot yo'q");
 });
 
+it("repeats the short cells of a long row with every part of its long one", async () => {
+  const answer = Array.from({ length: 300 }, (_, index) => `so'z${index}`).join(" ");
+  const data = new TextEncoder().encode(`Savol;Javob;Sana\nMuddati qancha?;${answer};15:38:13\n`);
+  const { chunks } = await parseDocument({ data, extension: ".csv" });
+  expect(chunks.length).toBeGreaterThan(1);
+  for (const { text } of chunks) {
+    expect(text).toMatch(/^Savol: Muddati qancha\? \| Javob: so'z\d+ .* \| Sana: 15:38:13$/);
+    expect(text.length).toBeLessThanOrEqual(1000);
+  }
+  expect(chunks.map(({ text }) => text.replace(/^.*Javob: | \| Sana.*$/g, "")).join(" ")).toBe(answer);
+});
+
 it("cuts long texts into overlapping pieces of a limited size, losing nothing", () => {
   const sentences = Array.from({ length: 120 }, (_, index) => `Bu ${index}-raqamli gap bo'lib, u hujjatda bor.`);
   const block = { page: 1, isHeading: false };

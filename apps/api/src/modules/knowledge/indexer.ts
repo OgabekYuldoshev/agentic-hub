@@ -5,12 +5,12 @@ import { type Database, schema } from "@adliya/db";
 import { and, asc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import type { Logger } from "pino";
 
+import { AppError } from "../../core/errors.ts";
 import type { FileStorage } from "../../core/storage.ts";
 import { describeFailure } from "../ai/provider-client.ts";
-import type { Embedder } from "./embedder.ts";
+import { type CurrentModel, type KnowledgeModel, REQUEUED } from "./knowledge-model.ts";
 import { UnreadableDocumentError } from "./parsing/blocks.ts";
 import { parseDocument } from "./parsing/parse-document.ts";
-import type { VectorIndex } from "./vector-index.ts";
 
 const { knowledgeChunks, knowledgeCleanups, knowledgeDocuments } = schema;
 
@@ -26,16 +26,12 @@ const INSERT_BATCH = 1000;
 
 const inSeconds = (seconds: number) => sql`now() + make_interval(secs => ${seconds})`;
 
-/** Back into the queue, as if just uploaded. */
-export const REQUEUED = { status: "QUEUED", attempts: 0, error: null, runAt: sql`now()` } as const;
-
 type Document = typeof knowledgeDocuments.$inferSelect;
 
 interface Dependencies {
   db: Database;
   storage: FileStorage;
-  embedder: Embedder;
-  index: VectorIndex;
+  knowledgeModel: KnowledgeModel;
   logger: Logger;
 }
 
@@ -43,13 +39,14 @@ interface Dependencies {
  * Makes uploaded documents searchable, one at a time. The queue is the documents table itself, so nothing is lost with
  * the process, and several instances may work on it at once.
  */
-export function createIndexer({ db, storage, embedder, index, logger }: Dependencies) {
+export function createIndexer({ db, storage, knowledgeModel, logger }: Dependencies) {
   const stopping = new AbortController();
   let running: Promise<void> | null = null;
+  let checked = false;
   let wakeUp: () => void = () => undefined;
 
-  /** Documents of another embedding model, or of a Qdrant that lost its data, go through the queue again. */
-  async function requeueOutdated(): Promise<void> {
+  /** Documents of an older format, or of a Qdrant that lost its data, go through the queue again. */
+  async function requeueOutdated({ index }: CurrentModel): Promise<void> {
     const present = await index.exists();
     await db
       .update(knowledgeDocuments)
@@ -93,10 +90,12 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
     return parseDocument({ data, extension: extname(name).toLowerCase() as KnowledgeFileExtension }, signal);
   }
 
-  async function process(document: Document, signal: AbortSignal): Promise<void> {
+  async function process(document: Document, { embed, index }: CurrentModel, signal: AbortSignal): Promise<void> {
     const { chunks, pageCount, unreadPages } = await read(document, signal);
     const rows = chunks.map((chunk, position) => ({ id: randomUUID(), documentId: document.id, position, ...chunk }));
 
+    // Written down first, so that whatever happens next the vectors can be found and removed
+    await db.update(knowledgeDocuments).set({ indexedIn: index.name }).where(ours(document));
     // What an earlier run left would take places in the search
     await index.removeDocument(document.id);
     let finished = false;
@@ -105,7 +104,7 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
         signal.throwIfAborted();
         const batch = rows.slice(start, start + EMBED_BATCH);
         // The heading says what a piece from the middle of an article is about
-        const vectors = await embedder(
+        const vectors = await embed(
           batch.map(({ heading, text }) => (heading ? `${heading}\n${text}` : text)),
           signal
         );
@@ -121,8 +120,7 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
             runId: null,
             pageCount,
             unreadPages,
-            chunkCount: rows.length,
-            indexedIn: index.name
+            chunkCount: rows.length
           })
           .where(ours(document))
           .returning({ id: knowledgeDocuments.id });
@@ -161,7 +159,7 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
       .where(ours(document));
   }
 
-  async function work(document: Document): Promise<void> {
+  async function work(document: Document, model: CurrentModel): Promise<void> {
     // A file that brings the whole process down never gets to `fail`
     if (document.attempts > MAX_ATTEMPTS)
       return fail(document, new UnreadableDocumentError("Bir necha marta urinildi, lekin qayta ishlab bo'lmadi"));
@@ -178,7 +176,7 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
         );
     }, RENEW_MS);
     try {
-      await process(document, AbortSignal.any([stopping.signal, lost.signal]));
+      await process(document, model, AbortSignal.any([stopping.signal, lost.signal]));
     } catch (error) {
       if (stopping.signal.aborted)
         // Not its fault: the next start goes on with it at once
@@ -209,7 +207,7 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
       .returning();
     if (!left) return false;
     try {
-      await index.removeDocument(left.documentId);
+      if (left.indexedIn) await knowledgeModel.indexOf(left.indexedIn).removeDocument(left.documentId);
       await storage.remove(left.storageKey);
       await db.delete(knowledgeCleanups).where(eq(knowledgeCleanups.documentId, left.documentId));
     } catch (err) {
@@ -218,25 +216,37 @@ export function createIndexer({ db, storage, embedder, index, logger }: Dependen
     return true;
   }
 
+  /** Null while there is none to work with: documents then wait in the queue without losing attempts. */
+  async function usableModel(): Promise<CurrentModel | null> {
+    try {
+      return await knowledgeModel.current();
+    } catch (error) {
+      if (error instanceof AppError) return null;
+      throw error;
+    }
+  }
+
   /** Everything that is due now. */
   async function drain(): Promise<void> {
     while (!stopping.signal.aborted) {
       const cleaned = await cleanUp();
-      const document = await claim();
-      if (document) await work(document);
+      const model = await usableModel();
+      if (model && !checked) {
+        await requeueOutdated(model);
+        checked = true;
+      }
+      const document = model && (await claim());
+      if (document) await work(document, model);
       else if (!cleaned) return;
     }
   }
 
   async function run(): Promise<void> {
-    let checked = false;
     while (!stopping.signal.aborted) {
       const woken = new Promise<void>((resolve) => {
         wakeUp = resolve;
       });
       try {
-        if (!checked) await requeueOutdated();
-        checked = true;
         await drain();
       } catch (err) {
         logger.error({ err }, "The document queue stumbled");

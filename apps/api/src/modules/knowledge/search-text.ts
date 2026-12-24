@@ -60,11 +60,17 @@ const toLatin = (text: string) =>
       return letter === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
     });
 
+/** What people type for the apostrophe of oʻ and gʻ */
+export const APOSTROPHES = "ʻʼ‘’`´";
+const ANY_APOSTROPHE = new RegExp(`[${APOSTROPHES}]`, "g");
+
+export const unifyApostrophes = (text: string) => text.normalize("NFC").replace(ANY_APOSTROPHE, "'");
+
 /**
  * A text as the embedding model gets it; people see the original. bge-m3 knows Uzbek in Latin letters far better: with
  * questions in Cyrillic left as they were, one right passage in five was not among the first three. Russian stays.
  */
 export function toSearchText(text: string): string {
-  const unified = text.normalize("NFC").replace(/[ʻʼ‘’`´]/g, "'");
+  const unified = unifyApostrophes(text);
   return isUzbekCyrillic(unified) ? toLatin(unified) : unified;
 }

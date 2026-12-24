@@ -9,12 +9,13 @@ import {
   type knowledgeBaseListSchema,
   type knowledgeBaseUpdateSchema,
   type knowledgeDocumentListSchema,
+  type knowledgePassageListSchema,
   type knowledgeSearchSchema,
   MAX_FILE_SIZE,
   type Page
 } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
-import { and, asc, count, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 
 import type { Actor } from "../../core/actor.ts";
@@ -23,10 +24,12 @@ import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
 import type { FileStorage } from "../../core/storage.ts";
 import type { Download } from "../files/download.route.ts";
-import { type Indexer, REQUEUED } from "./indexer.ts";
+import type { Indexer } from "./indexer.ts";
+import { REQUEUED } from "./knowledge-model.ts";
 import type { Search } from "./search.ts";
+import { APOSTROPHES, unifyApostrophes } from "./search-text.ts";
 
-const { agentKnowledgeBases, agents, knowledgeBases, knowledgeCleanups, knowledgeDocuments } = schema;
+const { agentKnowledgeBases, agents, knowledgeBases, knowledgeChunks, knowledgeCleanups, knowledgeDocuments } = schema;
 
 const MIME_TYPES: Record<KnowledgeFileExtension, string> = {
   ".pdf": "application/pdf",
@@ -62,6 +65,11 @@ export interface KnowledgeDocumentView {
   /** Of the original file */
   url: string;
 }
+
+export type KnowledgeDocumentDetails = KnowledgeDocumentView & { knowledgeBase: { id: string; name: string } };
+
+/** A piece of a document's text, as it is searched. */
+export type KnowledgeTextView = Pick<typeof knowledgeChunks.$inferSelect, "id" | "page" | "heading" | "text">;
 
 interface Dependencies {
   db: Database;
@@ -236,12 +244,11 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
           .returning({
             documentId: knowledgeDocuments.id,
             storageKey: knowledgeDocuments.storageKey,
+            indexedIn: knowledgeDocuments.indexedIn,
             name: knowledgeDocuments.name
           });
         if (documents.length > 0)
-          await tx
-            .insert(knowledgeCleanups)
-            .values(documents.map(({ documentId, storageKey }) => ({ documentId, storageKey })));
+          await tx.insert(knowledgeCleanups).values(documents.map(({ name: _, ...left }) => left));
         await tx.delete(knowledgeBases).where(eq(knowledgeBases.id, id));
         await recordAudit(tx, actor, {
           action: "KNOWLEDGE_BASE_DELETED",
@@ -269,6 +276,39 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
         db.$count(knowledgeDocuments, where)
       ]);
       return { items: rows.map(documentView), total, page: input.page, size: input.size };
+    },
+
+    async getDocument(id: string): Promise<KnowledgeDocumentDetails> {
+      const [row] = await db
+        .select({ document: documentColumns, knowledgeBase: { id: knowledgeBases.id, name: knowledgeBases.name } })
+        .from(knowledgeDocuments)
+        .innerJoin(knowledgeBases, eq(knowledgeBases.id, knowledgeDocuments.knowledgeBaseId))
+        .where(eq(knowledgeDocuments.id, id));
+      if (!row) throw new AppError("NOT_FOUND");
+      return { ...documentView(row.document), knowledgeBase: row.knowledgeBase };
+    },
+
+    async listPassages(input: z.output<typeof knowledgePassageListSchema>): Promise<Page<KnowledgeTextView>> {
+      const { heading, text } = knowledgeChunks;
+      // Documents and keyboards write oʻ and gʻ in different ways
+      const unified = (column: typeof text | typeof heading) =>
+        sql`translate(${column}, ${APOSTROPHES}, ${"'".repeat(APOSTROPHES.length)})`;
+      const pattern = input.search ? containsPattern(unifyApostrophes(input.search)) : null;
+      const where = and(
+        eq(knowledgeChunks.documentId, input.documentId),
+        pattern ? or(ilike(unified(text), pattern), ilike(unified(heading), pattern)) : undefined
+      );
+      const [items, total] = await Promise.all([
+        db
+          .select({ id: knowledgeChunks.id, page: knowledgeChunks.page, heading, text })
+          .from(knowledgeChunks)
+          .where(where)
+          .orderBy(asc(knowledgeChunks.position))
+          .limit(input.size)
+          .offset((input.page - 1) * input.size),
+        db.$count(knowledgeChunks, where)
+      ]);
+      return { items, total, page: input.page, size: input.size };
     },
 
     async addDocument(
@@ -329,7 +369,9 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
       await db.transaction(async (tx) => {
         const [document] = await tx.delete(knowledgeDocuments).where(eq(knowledgeDocuments.id, id)).returning();
         if (!document) throw new AppError("NOT_FOUND");
-        await tx.insert(knowledgeCleanups).values({ documentId: id, storageKey: document.storageKey });
+        await tx
+          .insert(knowledgeCleanups)
+          .values({ documentId: id, storageKey: document.storageKey, indexedIn: document.indexedIn });
         await recordAudit(tx, actor, {
           action: "KNOWLEDGE_DOCUMENT_DELETED",
           entity: { type: "KnowledgeDocument", id, label: document.name },
@@ -350,11 +392,11 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
 
     /** What an agent would be given for this question. */
     async search(
-      { knowledgeBaseId, query }: z.output<typeof knowledgeSearchSchema>,
+      { knowledgeBaseId, documentId, query }: z.output<typeof knowledgeSearchSchema>,
       signal: AbortSignal | undefined
     ): Promise<KnowledgePassage[]> {
       await getBase(knowledgeBaseId);
-      return search([knowledgeBaseId], { prompt: query }, signal);
+      return search([knowledgeBaseId], { prompt: query, documentId }, signal);
     }
   };
 }

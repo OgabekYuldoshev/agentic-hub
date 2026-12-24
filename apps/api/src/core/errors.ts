@@ -50,7 +50,11 @@ const ERRORS = {
   KNOWLEDGE_NEEDS_INTERNAL_AGENT: ["CONFLICT", "Bu bazalar faqat ichki modelda ishlaydigan agentga ulanadi"],
   KNOWLEDGE_DOCUMENT_EXISTS: ["CONFLICT", "Bu fayl bazaga avval yuklangan"],
   KNOWLEDGE_FILE_UNSUPPORTED: ["BAD_REQUEST", `Faqat ${KNOWLEDGE_FILE_TYPES} fayllari qabul qilinadi`],
-  KNOWLEDGE_UNAVAILABLE: ["BAD_GATEWAY", "Hujjatlardan qidirib bo'lmadi, birozdan so'ng qayta urinib ko'ring"]
+  KNOWLEDGE_UNAVAILABLE: ["BAD_GATEWAY", "Hujjatlardan qidirib bo'lmadi, birozdan so'ng qayta urinib ko'ring"],
+  KNOWLEDGE_MODEL_NOT_SET: ["CONFLICT", "Bilim bazalari uchun model tanlanmagan"],
+  KNOWLEDGE_MODEL_EXTERNAL: ["CONFLICT", "Hujjatlar tashqi serverga yuborilmaydi: ichki ulanishdagi modelni tanlang"],
+  KNOWLEDGE_MODEL_IN_USE: ["CONFLICT", "Model bilim bazalari uchun tanlangan, avval ularga boshqa model tanlang"],
+  AI_MODEL_WRONG_PURPOSE: ["CONFLICT", "Bu turdagi model bu ishga yaramaydi"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 
 /** An expected failure with a code clients can branch on. `field` puts the message on that form input. */

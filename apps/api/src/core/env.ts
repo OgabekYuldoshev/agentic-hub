@@ -22,9 +22,6 @@ const envSchema = z
     QDRANT_URL: z.url(),
     QDRANT_API_KEY: z.string().min(1),
     AI_KEYS_SECRET: z.string().min(32),
-    EMBEDDINGS_URL: z.url().default("http://localhost:11434/v1"),
-    EMBEDDINGS_MODEL: z.string().min(1).default("bge-m3"),
-    EMBEDDINGS_API_KEY: z.string().default(""),
     KNOWLEDGE_COLLECTION: z
       .string()
       .regex(/^[a-z0-9_]+$/)

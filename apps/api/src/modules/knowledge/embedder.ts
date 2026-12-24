@@ -1,7 +1,5 @@
-import { embedMany } from "ai";
+import { type EmbeddingModel, embedMany } from "ai";
 
-import type { Env } from "../../core/env.ts";
-import { embeddingModel } from "../ai/provider-client.ts";
 import { toSearchText } from "./search-text.ts";
 
 const BATCH = 32;
@@ -11,11 +9,7 @@ const TIMEOUT_MS = 120_000;
 export type Embedder = (texts: string[], signal?: AbortSignal) => Promise<number[][]>;
 
 /** Vectors of texts, in their order. Documents and questions must both come through here to be comparable. */
-export function createEmbedder(env: Pick<Env, "EMBEDDINGS_URL" | "EMBEDDINGS_MODEL" | "EMBEDDINGS_API_KEY">): Embedder {
-  const model = embeddingModel(
-    { baseUrl: env.EMBEDDINGS_URL, apiKey: env.EMBEDDINGS_API_KEY || null },
-    env.EMBEDDINGS_MODEL
-  );
+export function createEmbedder(model: EmbeddingModel): Embedder {
   return async (texts, signal) => {
     const vectors: number[][] = [];
     for (let start = 0; start < texts.length; start += BATCH) {

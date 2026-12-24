@@ -58,6 +58,25 @@ function findHeader(rows: string[][], merges: Merge[]): { start: number; end: nu
 /** "1 | 2 | 3" under the names, as official tables number their columns. */
 const isNumbering = (row: string[]) => row.length > 1 && row.every((cell, index) => cell === String(index + 1));
 
+/**
+ * The lines of one row: more than one when it is too long. Its longest cell is then cut, and the others are repeated
+ * with every part: the end of an answer means nothing without its question.
+ */
+function linesOf(row: string[], names: string[]): string[] {
+  const cells = row.flatMap((text, column) =>
+    text ? [{ label: names[column] ? `${names[column]}: ` : "", text }] : []
+  );
+  const line = cells.map(({ label, text }) => label + text).join(" | ");
+  if (line.length <= MAX_ROW) return [line];
+  const longest = cells.reduce((most, cell) => (cell.text.length > most.text.length ? cell : most));
+  const room = MAX_ROW - (line.length - longest.text.length);
+  // Many long cells: no part could hold the others as well
+  if (room < MAX_ROW / 2) return cutLong(line, MAX_ROW);
+  return cutLong(longest.text, room).map((part) =>
+    cells.map((cell) => cell.label + (cell === longest ? part : cell.text)).join(" | ")
+  );
+}
+
 /** Every row becomes a line that is understood by itself: "Xizmat: Ijara | Boj: 10%". */
 export function chunksOfTables(tables: Table[]): Chunk[] {
   const chunks: Chunk[] = [];
@@ -114,8 +133,7 @@ export function chunksOfTables(tables: Table[]): Chunk[] {
         section = values[0];
         continue;
       }
-      const cells = row.flatMap((cell, column) => (cell ? [names[column] ? `${names[column]}: ${cell}` : cell] : []));
-      for (const part of cutLong(cells.join(" | "), MAX_ROW)) add(part, index + 1);
+      for (const line of linesOf(row, names)) add(line, index + 1);
     }
     close();
   }

@@ -35,6 +35,7 @@ async function makeModel(isExternal: boolean) {
   });
   const model = await admin.trpc.ai.models.create.mutate({
     providerId: provider.id,
+    purpose: "CHAT",
     modelId: "m",
     name: `Model ${serial}`,
     contextWindow: null,
