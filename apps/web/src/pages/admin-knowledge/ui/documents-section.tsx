@@ -21,9 +21,7 @@ import { knowledgeDocumentPath } from "@/shared/config/routes.ts";
 import { listQueryOptions, useListSearch } from "@/shared/lib";
 import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
-
-import { FoundPassages } from "./found-passages.tsx";
-import { SearchModes, useSearchMode } from "./search-modes.tsx";
+import { SearchInput } from "@/shared/ui/search-input";
 
 const STATUS_OPTIONS = KNOWLEDGE_DOCUMENT_STATUSES.map((value) => ({ value, label: KNOWLEDGE_STATUS_LABELS[value] }));
 
@@ -95,19 +93,16 @@ interface DocumentsSectionProps {
   canManage: boolean;
 }
 
-/** The documents of a base: finding them, or a passage in them, and watching new ones become ready. */
+/** The documents of a base: finding them and watching new ones become ready. */
 export function DocumentsSection({ knowledgeBaseId, isEmpty, canManage }: DocumentsSectionProps) {
   const navigate = useNavigate();
   const list = useListSearch(["name", "createdAt"]);
-  const mode = useSearchMode();
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(KNOWLEDGE_DOCUMENT_STATUSES));
-  const byMeaning = mode.byMeaning && !isEmpty;
   const { data, isPending, isPlaceholderData, error } = useQuery(
     trpc.knowledge.documents.list.queryOptions(
       { ...list.params, knowledgeBaseId, status: status ?? undefined },
       {
         ...listQueryOptions,
-        enabled: !byMeaning,
         refetchInterval: (query) => (query.state.data?.items.some(isPendingDocument) ? DOCUMENT_POLL_MS : false)
       }
     )
@@ -129,54 +124,53 @@ export function DocumentsSection({ knowledgeBaseId, isEmpty, canManage }: Docume
     <Stack gap="sm">
       {!isEmpty && (
         <Group gap="sm">
-          <SearchModes mode={mode} list={list} placeholder="Hujjat nomi" />
-          {!byMeaning && (
-            <Select
-              placeholder="Barcha holatlar"
-              data={STATUS_OPTIONS}
-              value={status}
-              onChange={(value) => {
-                void setStatus(value);
-                list.resetPage();
-              }}
-              clearable
-              w={{ base: "100%", sm: 180 }}
-              aria-label="Holat"
-            />
-          )}
+          <SearchInput
+            value={list.state.search}
+            onChange={list.setSearch}
+            placeholder="Hujjat nomi"
+            maxLength={100}
+            w={{ base: "100%", sm: 260 }}
+            aria-label="Qidirish"
+          />
+          <Select
+            placeholder="Barcha holatlar"
+            data={STATUS_OPTIONS}
+            value={status}
+            onChange={(value) => {
+              void setStatus(value);
+              list.resetPage();
+            }}
+            clearable
+            w={{ base: "100%", sm: 180 }}
+            aria-label="Holat"
+          />
         </Group>
       )}
-      {byMeaning ? (
-        <FoundPassages knowledgeBaseId={knowledgeBaseId} question={list.state.search ?? ""} />
-      ) : (
-        <>
-          <FormErrorAlert error={error} />
-          <DataTable
-            columns={columns}
-            rows={data?.items}
-            getRowKey={(document) => document.id}
-            loading={isPending}
-            onRowClick={(document) => void navigate(knowledgeDocumentPath(knowledgeBaseId, document.id))}
-            // Not while it only looks for news every two seconds
-            fetching={isPlaceholderData}
-            sort={list.state.sort}
-            onSortChange={list.setSort}
-            empty={!isEmpty ? "Hujjat topilmadi" : <NoDocuments canManage={canManage} />}
-            pagination={
-              data && !isEmpty
-                ? {
-                    page: data.page,
-                    size: data.size,
-                    totalElements: data.total,
-                    totalPages: Math.ceil(data.total / data.size),
-                    onPageChange: list.setPage,
-                    onSizeChange: list.setSize
-                  }
-                : undefined
-            }
-          />
-        </>
-      )}
+      <FormErrorAlert error={error} />
+      <DataTable
+        columns={columns}
+        rows={data?.items}
+        getRowKey={(document) => document.id}
+        loading={isPending}
+        onRowClick={(document) => void navigate(knowledgeDocumentPath(knowledgeBaseId, document.id))}
+        // Not while it only looks for news every two seconds
+        fetching={isPlaceholderData}
+        sort={list.state.sort}
+        onSortChange={list.setSort}
+        empty={!isEmpty ? "Hujjat topilmadi" : <NoDocuments canManage={canManage} />}
+        pagination={
+          data && !isEmpty
+            ? {
+                page: data.page,
+                size: data.size,
+                totalElements: data.total,
+                totalPages: Math.ceil(data.total / data.size),
+                onPageChange: list.setPage,
+                onSizeChange: list.setSize
+              }
+            : undefined
+        }
+      />
     </Stack>
   );
 }

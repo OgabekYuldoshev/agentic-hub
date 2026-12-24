@@ -8,12 +8,11 @@ import { QueryContent } from "@/shared/ui/query-content";
 
 interface FoundPassagesProps {
   knowledgeBaseId: string;
-  /** Without it all documents of the base are searched */
-  documentId?: string;
+  documentId: string;
   question: string;
 }
 
-/** The passages closest in meaning to a question: the very ones an agent would be given for it. */
+/** The passages of a document closest in meaning to a question. */
 export function FoundPassages({ knowledgeBaseId, documentId, question }: FoundPassagesProps) {
   const query = useQuery(
     trpc.knowledge.search.queryOptions(
@@ -27,9 +26,7 @@ export function FoundPassages({ knowledgeBaseId, documentId, question }: FoundPa
     <Paper withBorder radius="md" p="md">
       {question === "" ? (
         <Text size="sm" c="dimmed" ta="center">
-          {documentId
-            ? "Savol yozing: shu hujjatdan ma'nosi eng yaqin parchalar chiqadi"
-            : "Savol yozing: agent javob uchun hujjatlardan qaysi parchalarni olishi ko'rinadi"}
+          Savol yozing: shu hujjatdan ma'nosi eng yaqin parchalar chiqadi
         </Text>
       ) : (
         <QueryContent query={query}>
