@@ -104,7 +104,7 @@ function Form({ current: role, template, onDone }: { current: Role | null; templ
       <FormErrorAlert error={create.error ?? edit.error} />
       <TextInput
         label="Nomi"
-        placeholder="Kadrlar bo'limi"
+        placeholder="Rol nomini kiriting"
         required
         disabled={!canDetails}
         {...form.getInputProps("name")}
@@ -116,8 +116,8 @@ function Form({ current: role, template, onDone }: { current: Role | null; templ
       />
       <TextInput
         label="Kod"
-        placeholder="KADRLAR_BOLIMI"
-        description={role ? "Kodni o'zgartirib bo'lmaydi" : "Nomidan avtomatik yaratiladi"}
+        placeholder="Rol kodini kiriting"
+        description={role ? "Kodni o'zgartirib bo'lmaydi" : "Nomidan qisqa kod avtomatik yaratiladi"}
         required={!role}
         disabled={role !== null}
         {...form.getInputProps("code")}
@@ -128,7 +128,7 @@ function Form({ current: role, template, onDone }: { current: Role | null; templ
       />
       <Textarea
         label="Tavsif"
-        placeholder="Rol nima uchun kerakligi, kimlarga beriladi"
+        placeholder="Rol tavsifini kiriting"
         autosize
         minRows={2}
         maxRows={4}
