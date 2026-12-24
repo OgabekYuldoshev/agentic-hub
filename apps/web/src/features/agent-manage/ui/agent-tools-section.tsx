@@ -1,111 +1,149 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { type ReactNode, useState } from "react";
 import { AGENT_TOOLS_MAX } from "@adliya/contracts";
-import { Alert, Anchor, Badge, Group, Stack, Text } from "@mantine/core";
-import { InfoIcon } from "@phosphor-icons/react";
+import { Badge, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 
 import type { Agent } from "@/entities/agent";
 import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
-import { toolServerPath } from "@/shared/config/routes.ts";
-import { CheckboxSelect } from "@/shared/ui/checkbox-select";
+import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { SectionCard } from "@/shared/ui/section-layout";
+import { SideDrawer } from "@/shared/ui/side-drawer";
+
+import { AddButton } from "./add-button.tsx";
+import { ChosenTable } from "./chosen-table.tsx";
+import { SystemTools } from "./system-tools.tsx";
 
 interface AgentToolsSectionProps {
   /** The tools saved with the agent: known even to those who may not see the others */
   attached: Agent["tools"];
-  /** As the form stands now: it decides which systems fit */
+  /** It decides which systems fit */
   internalOnly: boolean;
   value: string[];
   onChange: (ids: string[]) => void;
   error?: ReactNode;
   readOnly: boolean;
-  children: ReactNode;
 }
 
-/** What the agent may ask other systems. */
+/** Which systems the agent may ask, and with which of their tools. A system is here while it has a ticked tool. */
 export function AgentToolsSection({
   attached,
   internalOnly,
   value,
   onChange,
   error,
-  readOnly,
-  children
+  readOnly
 }: AgentToolsSectionProps) {
   const canRead = useCan()("TOOL_READ");
-  const { data: options = [] } = useQuery(trpc.tools.options.queryOptions(undefined, { enabled: canRead }));
-  // One that is chosen but closed by now is not among the options: it stays in the list to be taken off
-  const lost = attached.filter(({ id }) => !options.some((option) => option.id === id));
-  const known = [...options.map((option) => ({ ...option, isUsable: option.isActive })), ...lost];
+  const canChoose = canRead && !readOnly;
+  const options = useQuery(trpc.tools.options.queryOptions(undefined, { enabled: canRead }));
+  const servers = useQuery(trpc.tools.servers.list.queryOptions(undefined, { enabled: canChoose }));
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const fits = (system: { isExternal: boolean; internalOnly: boolean }) =>
+    internalOnly ? !system.isExternal : !system.internalOnly;
+
+  const known = [
+    ...(options.data ?? []).map((option) => ({ ...option, isUsable: option.isActive && fits(option) })),
+    // Closed or gone by now, but the agent still has it: it stays to be taken off
+    ...attached
+      .filter(({ id }) => !options.data?.some((option) => option.id === id))
+      .map((tool) => ({ ...tool, description: "" }))
+  ];
   const chosen = known.filter(({ id }) => value.includes(id));
-  const fits = (option: (typeof options)[number]) => (internalOnly ? !option.isExternal : !option.internalOnly);
-  const offered = [...options.filter((option) => fits(option) || value.includes(option.id)), ...lost];
-  const hidden = known.length - offered.length;
+  const systems = [...new Map(chosen.map(({ serverId, serverName }) => [serverId, serverName]))].map(([id, title]) => {
+    const own = chosen.filter(({ serverId }) => serverId === id);
+    return {
+      id,
+      title,
+      count: own.length,
+      description: own.map((tool) => tool.title).join(", "),
+      badge: own.some(({ isUsable }) => !isUsable) && (
+        <Badge variant="light" color="red">
+          Ishlamaydigani bor
+        </Badge>
+      )
+    };
+  });
+
+  const addable = (servers.data ?? [])
+    .filter((server) => server.isActive && fits(server) && !systems.some(({ id }) => id === server.id))
+    .map(({ id, name, readableCount }) => ({
+      id,
+      title: name,
+      description: readableCount > 0 ? `${readableCount} ta ochiq tool` : "Ochiq tool yo'q"
+    }));
+  const unfit = (servers.data ?? []).filter((server) => !fits(server));
+  const opened = servers.data?.find(({ id }) => id === openedId);
+
+  const open = (id: string) => {
+    setOpenedId(id);
+    setIsOpen(true);
+  };
+  const remove = (serverId: string) => {
+    const own = known.filter((tool) => tool.serverId === serverId).map(({ id }) => id);
+    onChange(value.filter((id) => !own.includes(id)));
+  };
 
   return (
     <SectionCard
       title="Toollar"
-      description="Agent javob berishda shu toollar orqali boshqa tizimlardan ma'lumot so'raydi"
+      description="Agent javob berishda shu tizimlardan ma'lumot so'raydi. Tizimni qo'shib, ichidan kerakli toollarni belgilang"
+      actions={
+        canChoose && (
+          <AddButton
+            label="Tizim qo'shish"
+            choices={addable}
+            onAdd={open}
+            disabled={options.isPending || servers.isPending || value.length >= AGENT_TOOLS_MAX}
+            empty="Qo'shiladigan tizim qolmadi"
+          />
+        )
+      }
     >
-      {!readOnly && canRead && (
-        <CheckboxSelect
-          label="Toollar"
-          description={`Faqat keraklilarini tanlang: ko'p tool modelni chalg'itadi (ko'pi bilan ${AGENT_TOOLS_MAX} ta)`}
-          placeholder="Tool tanlang"
-          searchable
-          nothingFoundMessage="Mos tool topilmadi"
-          options={offered.map(({ id, title, serverName }) => ({ value: id, label: title, hint: serverName }))}
-          value={value}
-          onChange={onChange}
-          error={error}
-        />
+      <FormErrorAlert error={options.error ?? servers.error} />
+      {error && (
+        <Text size="sm" c="red" role="alert">
+          {error}
+        </Text>
       )}
-      {hidden > 0 && !readOnly && (
+      <ChosenTable
+        label="Tizim"
+        rows={systems}
+        loading={canRead && options.isPending}
+        columns={[
+          { key: "count", header: "Toollar", width: 110, render: ({ count }) => <Text size="sm">{count} ta</Text> }
+        ]}
+        onOpen={canChoose ? open : undefined}
+        onRemove={canChoose ? remove : undefined}
+        empty="Tizim qo'shilmagan: agent boshqa tizimlarga murojaat qilmaydi"
+      />
+      {unfit.length > 0 && (
         <Text size="xs" c="dimmed">
-          {hidden} ta tool ko'rsatilmadi:{" "}
-          {internalOnly
-            ? "ular tashqi tizimniki, bu agent esa faqat ichki tarmoqda ishlaydi"
-            : "ularning tizimi faqat ichki modelda ishlaydigan agentlarga ulanadi"}
-          .
+          {internalOnly ? "Tashqi tizimlar ichki agentga ulanmaydi" : "Faqat ichki agentga ulanadigan tizimlar"}:{" "}
+          {unfit.map(({ name }) => name).join(", ")}
         </Text>
       )}
-      {chosen.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          Tool ulanmagan: agent boshqa tizimlarga murojaat qilmaydi.
-        </Text>
-      ) : (
-        <Stack gap="xs">
-          {chosen.map(({ id, title, serverId, serverName, isUsable }) => (
-            <Group key={id} gap="xs">
-              <Text size="sm">{title}</Text>
-              {canRead ? (
-                <Anchor component={Link} to={toolServerPath(serverId)} size="xs">
-                  {serverName}
-                </Anchor>
-              ) : (
-                <Text size="xs" c="dimmed">
-                  {serverName}
-                </Text>
-              )}
-              {!isUsable && (
-                <Badge variant="light" color="red">
-                  Ishlamaydi
-                </Badge>
-              )}
-            </Group>
-          ))}
-        </Stack>
-      )}
-      {chosen.length > 0 && (
-        <Alert color="blue" variant="light" icon={<InfoIcon />}>
+      {value.length > 0 && (
+        <Text size="xs" c="dimmed">
           Tizimga umumiy kalit bilan kiriladi: agentdan foydalana oladigan har kim bu toollar qaytargan ma'lumotni
           ko'rishi mumkin.
-        </Alert>
+        </Text>
       )}
-      {children}
+      <SideDrawer opened={isOpen && opened !== undefined} onClose={() => setIsOpen(false)} title={opened?.name ?? ""}>
+        {opened && (
+          <SystemTools
+            key={opened.id}
+            server={opened}
+            tools={known.filter(
+              ({ serverId, id, isUsable }) => serverId === opened.id && (isUsable || value.includes(id))
+            )}
+            value={value}
+            onChange={onChange}
+          />
+        )}
+      </SideDrawer>
     </SectionCard>
   );
 }

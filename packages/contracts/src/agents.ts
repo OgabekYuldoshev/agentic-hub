@@ -49,7 +49,8 @@ const behaviour = {
 export const agentCreateSchema = z.object(details);
 export const agentUpdateSchema = z.object({ id: idSchema, ...details });
 
-export const agentConfigureSchema = z.object({ id: idSchema, ...behaviour });
+/** Only what is given changes: the page saves what is attached apart from what is typed. */
+export const agentConfigureSchema = z.object(behaviour).partial().extend({ id: idSchema });
 
 /** Tries an agent as it is typed now, saved or not. */
 export const agentTrySchema = conversationSchema.extend({ modelId, ...behaviour });

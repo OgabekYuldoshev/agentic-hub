@@ -185,15 +185,21 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
   }
 
   /** Saves where the agent looks. The bases are locked, so that none becomes internal in between. */
-  async function attachKnowledge(tx: Transaction, actor: Actor, id: string, ids: string[], internalOnly: boolean) {
-    const attached = await tx
-      .select({ id: agentKnowledgeBases.knowledgeBaseId })
-      .from(agentKnowledgeBases)
-      .where(eq(agentKnowledgeBases.agentId, id));
-    const change = diff(
-      attached.map((base) => base.id),
-      ids
+  const attachedBases = async (tx: Transaction, id: string) =>
+    (
+      await tx
+        .select({ id: agentKnowledgeBases.knowledgeBaseId })
+        .from(agentKnowledgeBases)
+        .where(eq(agentKnowledgeBases.agentId, id))
+    ).map((base) => base.id);
+
+  const attachedTools = async (tx: Transaction, id: string) =>
+    (await tx.select({ id: agentTools.toolId }).from(agentTools).where(eq(agentTools.agentId, id))).map(
+      (tool) => tool.id
     );
+
+  async function attachKnowledge(tx: Transaction, actor: Actor, id: string, ids: string[], internalOnly: boolean) {
+    const change = diff(await attachedBases(tx, id), ids);
     // Through an agent one reads what is in a base
     if (change.added.length > 0) requireHolds(actor, ["KNOWLEDGE_READ"]);
     const found = await tx
@@ -316,19 +322,24 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
       return get(id);
     },
 
-    /** How the agent answers. */
+    /** How the agent answers. What is not given stays as it was, but is checked against the rest. */
     async configure(actor: Actor, { id, ...values }: z.output<typeof agentConfigureSchema>): Promise<AgentView> {
       await db
         .transaction(async (tx) => {
           const { agent, entity } = await lockAgent(tx, id);
           const { isExternal, supportsTools } = await lockLocation(tx, agent.modelId);
-          if (values.internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "internalOnly" });
-          const { instructions, knowledgeBaseIds, toolIds: chosenTools, ...limits } = values;
-          const baseIds = [...new Set(knowledgeBaseIds)];
-          const toolIds = [...new Set(chosenTools)];
+          const {
+            instructions = agent.instructions,
+            internalOnly = agent.internalOnly,
+            maxOutputTokens = agent.maxOutputTokens
+          } = values;
+          const limits = { internalOnly, maxOutputTokens };
+          if (internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "internalOnly" });
+          const baseIds = [...new Set(values.knowledgeBaseIds ?? (await attachedBases(tx, id)))];
+          const toolIds = [...new Set(values.toolIds ?? (await attachedTools(tx, id)))];
           if (toolIds.length > 0 && !supportsTools) throw new AppError("AI_MODEL_WITHOUT_TOOLS", { field: "toolIds" });
-          await attachKnowledge(tx, actor, id, baseIds, limits.internalOnly);
-          await attachTools(tx, actor, { id, internalOnly: limits.internalOnly }, toolIds);
+          await attachKnowledge(tx, actor, id, baseIds, internalOnly);
+          await attachTools(tx, actor, { id, internalOnly }, toolIds);
           const rewritten = instructions !== agent.instructions;
           const version = rewritten ? agent.version + 1 : agent.version;
           await tx

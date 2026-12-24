@@ -4,6 +4,7 @@ import { ActionIcon, Badge, Button, Group, Stack, Text, Tooltip } from "@mantine
 import { PlayIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { AgentLinks } from "@/features/agent-manage";
 import { ToolActionsMenu, ToolForm, ToolRunForm, useSetToolAccess } from "@/features/tool-manage";
 
 import { type Tool, ToolAccessBadge, type ToolServer } from "@/entities/tool";
@@ -47,11 +48,8 @@ const COLUMNS: DataTableColumn<Tool>[] = [
     key: "agents",
     header: "Agentlar",
     width: 220,
-    render: ({ agents }) => (
-      <Text size="sm" c={agents.length > 0 ? undefined : "dimmed"} lineClamp={2}>
-        {agents.map(({ name }) => name).join(", ") || "Ulanmagan"}
-      </Text>
-    )
+    interactive: true,
+    render: ({ agents }) => <AgentLinks agents={agents} />
   }
 ];
 

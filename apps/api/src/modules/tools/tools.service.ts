@@ -343,6 +343,7 @@ export function createToolsService(db: Database, secrets: SecretBox) {
         .select({
           id: tools.id,
           title: tools.title,
+          description: tools.description,
           serverId: toolServers.id,
           serverName: toolServers.name,
           isExternal: toolServers.isExternal,

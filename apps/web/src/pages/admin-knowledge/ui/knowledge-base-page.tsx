@@ -3,6 +3,7 @@ import { Button, Group, Stack, Text } from "@mantine/core";
 import { BooksIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { AgentLinks } from "@/features/agent-manage";
 import {
   DocumentDropZone,
   DocumentUploadButton,
@@ -68,9 +69,13 @@ export function KnowledgeBasePage() {
               <Group gap="xs">
                 {base.internalOnly && <InternalOnlyBadge />}
                 <Text size="sm" c="dimmed">
-                  {base.agents.length > 0
-                    ? `Foydalanadigan agentlar: ${base.agents.map(({ name }) => name).join(", ")}`
-                    : "Hali hech bir agentga ulanmagan"}
+                  {base.agents.length > 0 ? (
+                    <>
+                      Foydalanadigan agentlar: <AgentLinks agents={base.agents} />
+                    </>
+                  ) : (
+                    "Hali hech bir agentga ulanmagan"
+                  )}
                 </Text>
               </Group>
             </Stack>

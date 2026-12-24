@@ -71,7 +71,8 @@ export function SectionLayout<T extends string>({ items, active, label, children
 export function SectionHeader({ title, description, actions }: Omit<SectionCardProps, "children" | "fill">) {
   return (
     <Group justify="space-between" align="flex-start" gap="sm">
-      <Stack gap={2}>
+      {/* Beside the actions while there is room for a readable line, above them on phones */}
+      <Stack gap={2} flex="1 1 260px" miw={0}>
         <Title order={5}>{title}</Title>
         {description && (
           <Text size="sm" c="dimmed">

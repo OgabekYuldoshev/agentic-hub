@@ -4,6 +4,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 
+import { AgentLinks } from "@/features/agent-manage";
 import { KnowledgeBaseActionsMenu, KnowledgeBaseForm } from "@/features/knowledge-manage";
 
 import { InternalOnlyBadge, type KnowledgeBase, pendingCount } from "@/entities/knowledge";
@@ -64,11 +65,8 @@ const COLUMNS: DataTableColumn<KnowledgeBase>[] = [
   {
     key: "agents",
     header: "Agentlar",
-    render: (base) => (
-      <Text size="sm" c={base.agents.length > 0 ? undefined : "dimmed"} lineClamp={2}>
-        {base.agents.map(({ name }) => name).join(", ") || "Ulanmagan"}
-      </Text>
-    )
+    interactive: true,
+    render: (base) => <AgentLinks agents={base.agents} />
   },
   {
     key: "updatedAt",

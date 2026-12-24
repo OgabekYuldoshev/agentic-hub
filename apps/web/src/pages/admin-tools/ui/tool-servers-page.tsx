@@ -3,6 +3,7 @@ import { Button, Group, Stack, Text } from "@mantine/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { AgentLinks } from "@/features/agent-manage";
 import { ToolServerActionsMenu, ToolServerForm, useSyncToolServer } from "@/features/tool-manage";
 
 import { AiActiveBadge, AiLocationBadge } from "@/entities/ai-model";
@@ -65,11 +66,8 @@ const COLUMNS: DataTableColumn<ToolServer>[] = [
   {
     key: "agents",
     header: "Agentlar",
-    render: ({ agents }) => (
-      <Text size="sm" c={agents.length > 0 ? undefined : "dimmed"} lineClamp={2}>
-        {agents.map(({ name }) => name).join(", ") || "Ulanmagan"}
-      </Text>
-    )
+    interactive: true,
+    render: ({ agents }) => <AgentLinks agents={agents} />
   },
   { key: "isActive", header: "Holati", width: 110, render: ({ isActive }) => <AiActiveBadge isActive={isActive} /> }
 ];

@@ -22,7 +22,7 @@ import { SectionCard, SectionLayout, type SectionNavItem } from "@/shared/ui/sec
 import { SideDrawer } from "@/shared/ui/side-drawer";
 
 import { INSTRUCTIONS_EXAMPLE } from "../config/instructions-example.ts";
-import { useConfigureAgent } from "../model/agent-mutations.ts";
+import { useAttachments, useConfigureAgent } from "../model/agent-mutations.ts";
 import { AgentKnowledgeSection } from "./agent-knowledge-section.tsx";
 import classes from "./agent-settings-form.module.scss";
 import { AgentToolsSection } from "./agent-tools-section.tsx";
@@ -41,17 +41,13 @@ const MENU: SectionNavItem<Tab>[] = [
 
 interface SettingsValues {
   instructions: string;
-  knowledgeBaseIds: string[];
-  toolIds: string[];
   internalOnly: boolean;
   /** Mantine's number input holds "" when empty */
   maxOutputTokens: number | string;
 }
 
-const valuesOf = ({ instructions, knowledgeBases, tools, internalOnly, maxOutputTokens }: Agent): SettingsValues => ({
+const valuesOf = ({ instructions, internalOnly, maxOutputTokens }: Agent): SettingsValues => ({
   instructions,
-  knowledgeBaseIds: knowledgeBases.map(({ id }) => id),
-  toolIds: tools.map(({ id }) => id),
   internalOnly,
   maxOutputTokens
 });
@@ -66,13 +62,15 @@ const validate = zodValidator(agentConfigureSchema.omit({ id: true }));
 interface AgentSettingsFormProps {
   agent: Agent;
   /** The "Sinash" section: a chat to try the agent with what is typed now */
-  trial: (draft: ReturnType<typeof toInput>) => ReactNode;
+  trial: (draft: ReturnType<typeof toInput> & { knowledgeBaseIds: string[]; toolIds: string[] }) => ReactNode;
 }
 
 /** How an agent answers; `AgentForm` has the rest. Without AGENT_MANAGE it is only for reading. */
 export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
   const canManage = useCan()("AGENT_MANAGE");
   const { mutate, isPending, error } = useConfigureAgent();
+  const bases = useAttachments(agent, "knowledgeBaseIds");
+  const tools = useAttachments(agent, "toolIds");
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("instructions"));
   const [historyOpened, setHistoryOpened] = useState(false);
   const form = useForm<SettingsValues>({
@@ -109,7 +107,7 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
 
   const dirty = form.isDirty();
 
-  // The sections are parts of one form: saving in any of them saves them all
+  // The instructions and the limits are one form: saving in either saves both. What is attached saves itself
   const actions = canManage && (
     <Group justify="flex-end" gap="sm">
       {dirty && (
@@ -129,7 +127,33 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
       active={tab}
       label="Agent bo'limlari"
     >
-      {tab !== "trial" && (
+      {tab === "knowledge" && (
+        <AgentKnowledgeSection
+          attached={agent.knowledgeBases}
+          internalOnly={agent.internalOnly}
+          readOnly={!canManage}
+          value={bases.ids}
+          onChange={(ids) => {
+            form.clearFieldError("knowledgeBaseIds");
+            bases.change(ids);
+          }}
+          error={form.errors.knowledgeBaseIds}
+        />
+      )}
+      {tab === "tools" && (
+        <AgentToolsSection
+          attached={agent.tools}
+          internalOnly={agent.internalOnly}
+          readOnly={!canManage}
+          value={tools.ids}
+          onChange={(ids) => {
+            form.clearFieldError("toolIds");
+            tools.change(ids);
+          }}
+          error={form.errors.toolIds}
+        />
+      )}
+      {(tab === "instructions" || tab === "limits") && (
         <form
           onSubmit={form.onSubmit(submit, showErrors)}
           noValidate
@@ -163,32 +187,6 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
               {actions}
             </SectionCard>
           )}
-          {tab === "knowledge" && (
-            <AgentKnowledgeSection
-              attached={agent.knowledgeBases}
-              readOnly={!canManage}
-              value={form.values.knowledgeBaseIds}
-              onChange={(ids) => form.setFieldValue("knowledgeBaseIds", ids)}
-              error={form.errors.knowledgeBaseIds}
-            >
-              {/* The select shows an error of its own */}
-              {!form.errors.knowledgeBaseIds && <FormErrorAlert error={error} />}
-              {actions}
-            </AgentKnowledgeSection>
-          )}
-          {tab === "tools" && (
-            <AgentToolsSection
-              attached={agent.tools}
-              internalOnly={form.values.internalOnly}
-              readOnly={!canManage}
-              value={form.values.toolIds}
-              onChange={(ids) => form.setFieldValue("toolIds", ids)}
-              error={form.errors.toolIds}
-            >
-              {!form.errors.toolIds && <FormErrorAlert error={error} />}
-              {actions}
-            </AgentToolsSection>
-          )}
           {tab === "limits" && (
             <SectionCard title="Cheklovlar" description="Agent qaysi modellarda ishlashi va qancha yozishi mumkin">
               <FormErrorAlert error={error} />
@@ -217,7 +215,7 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
       {canManage && (
         // Only hidden behind another section: the conversation goes on after a change of the instructions
         <div className={classes.screen} style={tab === "trial" ? undefined : { display: "none" }}>
-          {trial(toInput(form.values))}
+          {trial({ ...toInput(form.values), knowledgeBaseIds: bases.ids, toolIds: tools.ids })}
         </div>
       )}
       <SideDrawer opened={historyOpened} onClose={() => setHistoryOpened(false)} title="Ko'rsatma tarixi">

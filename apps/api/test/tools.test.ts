@@ -3,6 +3,7 @@ import { schema } from "@adliya/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 
+import { dropCitationsAfterTools } from "../src/modules/knowledge/grounded-answer.ts";
 import { expectError } from "./expect-error.ts";
 import { GOOD_KEY, startFakeAiServer } from "./fake-ai-server.ts";
 import { SYSTEM_KEY, startFakeSystems } from "./fake-systems.ts";
@@ -409,4 +410,30 @@ it("knows from the method whether a request changes anything", async () => {
   await expectError(admin.trpc.tools.run.mutate({ id: remove.id, input: { text: "a" } }), "TOOL_CHANGES_DATA");
   await expectError(admin.trpc.tools.setAccess.mutate({ ids: [remove.id], access: "READ" }), "TOOL_SERVER_WRONG_KIND");
   expect(apiCalls()).toEqual([]);
+});
+
+it("saves what is attached apart from the rest of the settings", async () => {
+  const server = await makeServer({ kind: "rest" });
+  const tool = await makeRestTool(server.id);
+  const { id } = await makeAgent();
+  const before = await admin.trpc.agents.get.query({ id });
+  const attached = await admin.trpc.agents.configure.mutate({ id, toolIds: [tool.id] });
+  expect(attached.tools.map((one) => one.id)).toEqual([tool.id]);
+  expect(attached).toMatchObject({ instructions: before.instructions, version: before.version });
+  const rewritten = await admin.trpc.agents.configure.mutate({ id, instructions: "Boshqa ko'rsatma" });
+  expect(rewritten.tools).toHaveLength(1);
+  expect(rewritten.version).toBe(before.version + 1);
+});
+
+it("leaves no numbers of passages in what is said after a tool", async () => {
+  const text = (value: string) => ({ type: "text" as const, text: value });
+  function* events() {
+    yield text("Hujjatda bor [1].");
+    yield { type: "tool-call" as const, callId: "1", title: "T", serverName: "S", input: {} };
+    for (const part of ["A-1 [", "1", "], A-2 [1][2] va [x", "] [2, 3]. Oxiri ", "[2024]", " ["]) yield text(part);
+    yield { type: "error" as const, message: "end" };
+  }
+  let said = "";
+  for await (const event of dropCitationsAfterTools(events())) if (event.type === "text") said += event.text;
+  expect(said).toBe("Hujjatda bor [1].A-1, A-2 va [x]. Oxiri [2024] [");
 });

@@ -211,8 +211,20 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
 
     baseOptions: () =>
       db
-        .select({ id: knowledgeBases.id, name: knowledgeBases.name, internalOnly: knowledgeBases.internalOnly })
+        .select({
+          id: knowledgeBases.id,
+          name: knowledgeBases.name,
+          description: knowledgeBases.description,
+          internalOnly: knowledgeBases.internalOnly,
+          /** Documents an agent can be answered from now */
+          readyCount: count(knowledgeDocuments.id)
+        })
         .from(knowledgeBases)
+        .leftJoin(
+          knowledgeDocuments,
+          and(eq(knowledgeDocuments.knowledgeBaseId, knowledgeBases.id), eq(knowledgeDocuments.status, "READY"))
+        )
+        .groupBy(knowledgeBases.id)
         .orderBy(asc(knowledgeBases.name)),
 
     async createBase(actor: Actor, values: z.output<typeof knowledgeBaseCreateSchema>): Promise<KnowledgeBaseView> {
