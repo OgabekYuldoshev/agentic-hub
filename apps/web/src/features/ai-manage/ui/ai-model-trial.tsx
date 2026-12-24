@@ -5,6 +5,8 @@ import { PaperPlaneRightIcon, StopIcon, WarningIcon } from "@phosphor-icons/reac
 
 import type { AiModel } from "@/entities/ai-model";
 
+import { Markdown } from "@/shared/ui/markdown";
+
 import { type AiTrialRun, useAiTrial } from "../model/use-ai-trial.ts";
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
@@ -47,11 +49,7 @@ function TrialAnswer({ run }: { run: AiTrialRun }) {
             </Text>
           )}
         </Group>
-        {run.text && (
-          <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {run.text}
-          </Text>
-        )}
+        {run.text && <Markdown text={run.text} />}
         {run.status === "done" && !run.text && (
           <Text size="sm" c="dimmed">
             Model matn qaytarmadi

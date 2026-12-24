@@ -1,0 +1,53 @@
+.root {
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+
+  // Sized for a card, not for a page
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin-block: var(--mantine-spacing-md) var(--mantine-spacing-xs);
+    font-size: var(--mantine-font-size-md);
+  }
+
+  h1,
+  h2 {
+    font-size: var(--mantine-font-size-lg);
+  }
+
+  p,
+  ul,
+  ol,
+  pre,
+  blockquote,
+  table {
+    margin-block: 0 var(--mantine-spacing-sm);
+    font-size: inherit;
+  }
+
+  // Models end lines without the two spaces markdown wants for a line break
+  p {
+    white-space: pre-line;
+  }
+
+  pre {
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
