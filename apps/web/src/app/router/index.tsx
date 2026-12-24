@@ -3,7 +3,7 @@ import { createBrowserRouter } from "react-router";
 import { ErrorPage } from "@/pages/error";
 
 import { onSessionLost } from "@/shared/api";
-import { loginPath, ROUTES } from "@/shared/config/routes.ts";
+import { agentPath, loginPath, ROUTES } from "@/shared/config/routes.ts";
 import { PageLoader } from "@/shared/ui/page-loader";
 
 import { AuthLayout } from "../layouts/auth-layout.tsx";
@@ -45,6 +45,21 @@ export const router = createBrowserRouter([
                 path: `${ROUTES.ai}/:section?`,
                 loader: requirePermission("AI_MODEL_READ"),
                 lazy: async () => ({ Component: (await import("@/pages/admin-ai")).AiPage })
+              },
+              {
+                path: ROUTES.agents,
+                loader: requirePermission("AGENT_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentsPage })
+              },
+              {
+                path: agentPath("new"),
+                loader: requirePermission("AGENT_MANAGE"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentCreatePage })
+              },
+              {
+                path: agentPath(":id"),
+                loader: requirePermission("AGENT_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentEditPage })
               },
               {
                 path: "*",

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Card, Group, SimpleGrid, Stack, Text, ThemeIcon } from "@mantine/core";
-import { CpuIcon, ShieldCheckIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
+import { CpuIcon, RobotIcon, ShieldCheckIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
 
 import { useCan, useSessionUser } from "@/entities/session";
 
@@ -22,6 +22,13 @@ const SECTIONS = [
     title: "Rollar",
     text: "Ruxsatlardan rol tuzish va tahrirlash",
     permission: "ROLE_READ"
+  },
+  {
+    to: ROUTES.agents,
+    icon: RobotIcon,
+    title: "Agentlar",
+    text: "Agent yaratish, ko'rsatma yozish, rollarga ochish",
+    permission: "AGENT_READ"
   },
   {
     to: ROUTES.ai,

@@ -20,7 +20,7 @@ export interface AgentSummary {
   internalOnly: boolean;
   /** Not active when it or its provider is switched off: the agent cannot answer then */
   model: { id: string; name: string; isExternal: boolean; isActive: boolean };
-  roles: { id: string; name: string }[];
+  roles: { id: string; code: string; name: string }[];
   updatedAt: Date;
 }
 
@@ -80,7 +80,7 @@ export function createAgentsService(db: Database) {
   async function summariesOf(rows: Awaited<ReturnType<typeof selectAgents>>): Promise<AgentSummary[]> {
     if (rows.length === 0) return [];
     const granted = await db
-      .select({ agentId: agentRoles.agentId, id: roles.id, name: roles.name })
+      .select({ agentId: agentRoles.agentId, id: roles.id, code: roles.code, name: roles.name })
       .from(agentRoles)
       .innerJoin(roles, eq(roles.id, agentRoles.roleId))
       .where(
@@ -102,7 +102,7 @@ export function createAgentsService(db: Database) {
         isExternal: provider.isExternal,
         isActive: model.isActive && provider.isActive
       },
-      roles: granted.flatMap(({ agentId, id, name }) => (agentId === agent.id ? { id, name } : [])),
+      roles: granted.flatMap(({ agentId, ...role }) => (agentId === agent.id ? role : [])),
       updatedAt: agent.updatedAt
     }));
   }

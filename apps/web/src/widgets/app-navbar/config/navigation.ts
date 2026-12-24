@@ -1,5 +1,5 @@
 import type { PermissionCheck } from "@adliya/contracts";
-import { CpuIcon, HouseIcon, type Icon, ShieldCheckIcon, UsersIcon } from "@phosphor-icons/react";
+import { CpuIcon, HouseIcon, type Icon, RobotIcon, ShieldCheckIcon, UsersIcon } from "@phosphor-icons/react";
 
 import { ROUTES } from "@/shared/config/routes.ts";
 
@@ -23,6 +23,7 @@ export const NAVIGATION: NavigationGroup[] = [
     items: [
       { label: "Foydalanuvchilar", to: ROUTES.users, icon: UsersIcon, permission: "USER_READ" },
       { label: "Rollar", to: ROUTES.roles, icon: ShieldCheckIcon, permission: "ROLE_READ" },
+      { label: "Agentlar", to: ROUTES.agents, icon: RobotIcon, permission: "AGENT_READ" },
       { label: "AI modellar", to: ROUTES.ai, icon: CpuIcon, permission: "AI_MODEL_READ" }
     ]
   }
