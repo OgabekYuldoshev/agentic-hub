@@ -4,7 +4,7 @@ import { ChatCircleTextIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { AiModelActionsMenu, AiModelForm } from "@/features/ai-manage";
-import { AiPlayground, useAiChat } from "@/features/ai-playground";
+import { AiModelCheck } from "@/features/ai-playground";
 
 import { AiActiveBadge, AiLocationBadge, type AiModel } from "@/entities/ai-model";
 import { useCan } from "@/entities/session";
@@ -15,16 +15,12 @@ import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { SideDrawer } from "@/shared/ui/side-drawer";
 
-import classes from "./models-section.module.scss";
-
 const DRAWERS = ["create", "edit", "try"] as const;
 
 /** `tabs` share a row with the section's own button. */
 export function ModelsSection({ tabs }: { tabs: ReactNode }) {
   const canManage = useCan()("AI_MODEL_MANAGE");
   const { drawer, id, open, close } = useDrawerState(DRAWERS);
-  // Here and not in the drawer: closing it does not lose the conversation
-  const chat = useAiChat();
   const { data: models, isPending, error } = useQuery(trpc.ai.models.list.queryOptions());
   const chosen = models?.find((model) => model.id === id);
   const edit = (model: AiModel) => open("edit", model.id);
@@ -118,8 +114,8 @@ export function ModelsSection({ tabs }: { tabs: ReactNode }) {
         {drawer === "create" && <AiModelForm onDone={close} />}
         {drawer === "edit" && chosen && <AiModelForm key={chosen.id} model={chosen} onDone={close} />}
       </SideDrawer>
-      <SideDrawer opened={canManage && drawer === "try"} onClose={close} title="Modelni sinash" size="xl">
-        <div className={classes.chat}>{models && <AiPlayground models={models} chat={chat} />}</div>
+      <SideDrawer opened={canManage && drawer === "try"} onClose={close} title="Modelni sinash">
+        {models && <AiModelCheck models={models} />}
       </SideDrawer>
     </Stack>
   );
