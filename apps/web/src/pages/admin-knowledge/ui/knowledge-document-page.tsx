@@ -7,13 +7,7 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { DocumentActions } from "@/features/knowledge-manage";
 
-import {
-  DOCUMENT_POLL_MS,
-  documentFacts,
-  isPendingDocument,
-  KnowledgeModelAlert,
-  KnowledgeStatusBadge
-} from "@/entities/knowledge";
+import { DOCUMENT_POLL_MS, documentFacts, isPendingDocument, KnowledgeStatusBadge } from "@/entities/knowledge";
 import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
@@ -43,6 +37,19 @@ export function KnowledgeDocumentPage() {
   );
   const base = query.data?.knowledgeBase;
   useDocumentTitle(query.data?.name ?? "Hujjat");
+
+  const tabs = (
+    // A bare address: the page and the search of one tab mean nothing in the other
+    <Tabs value={tab} onChange={(value) => void navigate(`?tab=${value}`, { replace: true })}>
+      <Tabs.List aria-label="Hujjat ko'rinishlari">
+        {TABS.map((value) => (
+          <Tabs.Tab key={value} value={value}>
+            {TAB_LABELS[value]}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+    </Tabs>
+  );
 
   return (
     <Stack gap="md">
@@ -78,24 +85,11 @@ export function KnowledgeDocumentPage() {
                 </Text>
               )}
             </Stack>
-            {/* A bare address: the page and the search of one tab mean nothing in the other */}
-            <Tabs value={tab} onChange={(value) => void navigate(`?tab=${value}`, { replace: true })}>
-              <Tabs.List aria-label="Hujjat ko'rinishlari">
-                {TABS.map((value) => (
-                  <Tabs.Tab key={value} value={value}>
-                    {TAB_LABELS[value]}
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs>
             {tab === "original" ? (
-              <DocumentOriginal key={document.id} document={document} />
+              <DocumentOriginal key={document.id} document={document} tabs={tabs} />
             ) : (
-              <>
-                <KnowledgeModelAlert />
-                {/* Read again once the document becomes ready */}
-                <DocumentText key={`${document.id} ${document.status}`} document={document} />
-              </>
+              // Read again once the document becomes ready
+              <DocumentText key={`${document.id} ${document.status}`} document={document} tabs={tabs} />
             )}
           </>
         )}

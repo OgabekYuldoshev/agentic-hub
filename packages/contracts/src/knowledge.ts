@@ -42,13 +42,13 @@ export const knowledgeDocumentListSchema = pageSchema.extend({
 export const knowledgeContentSchema = pageSchema.extend({
   documentId: idSchema,
   /** Of a spreadsheet, from 0 */
-  sheet: z.number().int().min(0).max(1000).default(0)
+  sheet: z.number().int().min(0).max(1000).default(0),
+  search: z.string().trim().max(100).optional()
 });
 
 /** The pieces a document is searched by, in order. */
 export const knowledgePassageListSchema = pageSchema.extend({
-  documentId: idSchema,
-  search: z.string().trim().max(KNOWLEDGE_QUERY_MAX).optional()
+  documentId: idSchema
 });
 
 export const knowledgeSearchSchema = z.object({

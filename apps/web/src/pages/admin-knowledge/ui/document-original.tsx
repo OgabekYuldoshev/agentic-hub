@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Loader, Pagination, Paper, Select, Stack, Text } from "@mantine/core";
+import { type ReactNode, useEffect, useState } from "react";
+import { Group, Loader, Pagination, Paper, Select, Stack, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { parseAsInteger, useQueryState } from "nuqs";
 
@@ -10,6 +10,10 @@ import { listQueryOptions, useListSearch } from "@/shared/lib";
 import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { QueryContent } from "@/shared/ui/query-content";
+import { SearchInput } from "@/shared/ui/search-input";
+
+import { MarkedText } from "./marked-text.tsx";
+import { useOpenedRows } from "./use-opened-rows.ts";
 
 type TableContent = Extract<KnowledgeContent, { kind: "table" }>;
 type TextContent = Extract<KnowledgeContent, { kind: "text" }>;
@@ -51,110 +55,173 @@ function PdfView({ document }: { document: KnowledgeDocumentDetails }) {
   );
 }
 
-function TextView({ content, onPage }: { content: TextContent; onPage: (page: number) => void }) {
+interface TextViewProps {
+  content: TextContent;
+  search: string | null;
+  onPage: (page: number) => void;
+}
+
+function TextView({ content, search, onPage }: TextViewProps) {
   const pages = Math.ceil(content.total / content.size);
   return (
     <Paper withBorder radius="md" p="lg">
       <Stack gap="xs" maw={860} mx="auto">
         {content.items.map(({ text, isHeading }, index) => (
-          <Text
+          <MarkedText
             // biome-ignore lint/suspicious/noArrayIndexKey: paragraphs have nothing else, and never change places
             key={index}
-            size="sm"
+            search={search}
             fw={isHeading ? 600 : undefined}
             mt={isHeading ? "sm" : undefined}
-            style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
           >
             {text}
-          </Text>
+          </MarkedText>
         ))}
+        {content.total === 0 && (
+          <Text size="sm" c="dimmed" ta="center">
+            Hech narsa topilmadi
+          </Text>
+        )}
         {pages > 1 && <Pagination size="sm" mt="md" value={content.page} total={pages} onChange={onPage} />}
       </Stack>
     </Paper>
   );
 }
 
-const columnsOf = ({ columns }: TableContent): DataTableColumn<TableContent["items"][number]>[] => [
-  {
-    key: "number",
-    header: "#",
-    width: 64,
-    render: ({ number }) => (
-      <Text size="xs" c="dimmed">
-        {number}
-      </Text>
-    )
-  },
-  ...columns.map((name, index) => ({
-    key: String(index),
-    header: name,
-    render: ({ cells }: TableContent["items"][number]) => (
-      <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "break-word" }}>
-        {cells[index]}
-      </Text>
-    )
-  }))
-];
+type Row = TableContent["items"][number];
 
-function ReadContent({ documentId }: { documentId: string }) {
-  const list = useListSearch([]);
-  const [sheet, setSheet] = useQueryState("sheet", parseAsInteger.withDefault(0));
-  const { page, size } = list.params;
-  const query = useQuery(
-    trpc.knowledge.documents.content.queryOptions(
-      { documentId, page, size, sheet: Math.max(0, sheet) },
-      listQueryOptions
-    )
-  );
+interface TableViewProps {
+  content: TableContent;
+  search: string | null;
+  fetching: boolean;
+  list: ReturnType<typeof useListSearch>;
+}
+
+function TableView({ content, search, fetching, list }: TableViewProps) {
+  const { isOpened, toggle } = useOpenedRows<number>();
+  const columns: DataTableColumn<Row>[] = [
+    {
+      key: "number",
+      header: "#",
+      width: 56,
+      render: ({ number }) => (
+        <Text size="xs" c="dimmed">
+          {number}
+        </Text>
+      )
+    },
+    ...content.columns.map((name, index) => ({
+      key: String(index),
+      header: name,
+      render: ({ number, cells }: Row) => (
+        // What was found may stand below the first lines
+        <MarkedText search={search} short={!search && !isOpened(number)}>
+          {cells[index] ?? ""}
+        </MarkedText>
+      )
+    }))
+  ];
 
   return (
-    <QueryContent query={query}>
-      {(content) => {
-        if (content.kind === "pdf") return null;
-        if (content.kind === "text") return <TextView content={content} onPage={list.setPage} />;
-        return (
-          <Stack gap="sm">
-            {content.sheets.length > 1 && (
-              <Select
-                aria-label="Varaq"
-                data={content.sheets.map((label, index) => ({ value: String(index), label }))}
-                value={String(sheet)}
-                onChange={(value) => {
-                  void setSheet(Number(value));
-                  list.resetPage();
-                }}
-                allowDeselect={false}
-                w={{ base: "100%", sm: 260 }}
-              />
-            )}
-            <DataTable
-              columns={columnsOf(content)}
-              rows={content.items}
-              getRowKey={({ number }) => number}
-              fetching={query.isPlaceholderData}
-              minWidth={Math.max(720, content.columns.length * COLUMN_WIDTH)}
-              empty="Varaq bo'sh"
-              pagination={{
-                page: content.page,
-                size: content.size,
-                totalElements: content.total,
-                totalPages: Math.ceil(content.total / content.size),
-                onPageChange: list.setPage,
-                onSizeChange: list.setSize
-              }}
-            />
-          </Stack>
-        );
-      }}
-    </QueryContent>
+    <DataTable
+      columns={columns}
+      rows={content.items}
+      getRowKey={({ number }) => number}
+      onRowClick={search ? undefined : ({ number }) => toggle(number)}
+      fetching={fetching}
+      minWidth={Math.max(720, content.columns.length * COLUMN_WIDTH)}
+      empty={search ? "Hech narsa topilmadi" : "Varaq bo'sh"}
+      pagination={
+        content.total > 0
+          ? {
+              page: content.page,
+              size: content.size,
+              totalElements: content.total,
+              totalPages: Math.ceil(content.total / content.size),
+              onPageChange: list.setPage,
+              onSizeChange: list.setSize
+            }
+          : undefined
+      }
+    />
   );
 }
 
+function ReadContent({ documentId, tabs }: { documentId: string; tabs: ReactNode }) {
+  const list = useListSearch([]);
+  const [sheet, setSheet] = useQueryState("sheet", parseAsInteger.withDefault(0));
+  const { page, size, search } = list.params;
+  const query = useQuery(
+    trpc.knowledge.documents.content.queryOptions(
+      { documentId, page, size, search, sheet: Math.max(0, sheet) },
+      listQueryOptions
+    )
+  );
+  const sheets = query.data?.kind === "table" ? query.data.sheets : [];
+
+  return (
+    <Stack gap="sm">
+      <Group justify="space-between" gap="sm">
+        {tabs}
+        <Group gap="xs" w={{ base: "100%", sm: "auto" }}>
+          {sheets.length > 1 && (
+            <Select
+              aria-label="Varaq"
+              data={sheets.map((label, index) => ({ value: String(index), label }))}
+              value={String(sheet)}
+              onChange={(value) => {
+                void setSheet(Number(value));
+                list.resetPage();
+              }}
+              allowDeselect={false}
+              w={{ base: "100%", sm: 200 }}
+            />
+          )}
+          <SearchInput
+            value={list.state.search}
+            onChange={list.setSearch}
+            placeholder="Matndan qidirish"
+            maxLength={100}
+            w={{ base: "100%", sm: 260 }}
+            aria-label="Matndan qidirish"
+          />
+        </Group>
+      </Group>
+      <QueryContent query={query}>
+        {(content) => {
+          if (content.kind === "pdf") return null;
+          if (content.kind === "text")
+            return <TextView content={content} search={list.state.search} onPage={list.setPage} />;
+          return (
+            <TableView
+              // The numbers of opened rows belong to one sheet
+              key={sheet}
+              content={content}
+              search={list.state.search}
+              fetching={query.isPlaceholderData}
+              list={list}
+            />
+          );
+        }}
+      </QueryContent>
+    </Stack>
+  );
+}
+
+interface DocumentOriginalProps {
+  document: KnowledgeDocumentDetails;
+  /** They share a row with the search */
+  tabs: ReactNode;
+}
+
 /** A document as its author made it: a PDF as it is, a table with its columns, the text of the others. */
-export function DocumentOriginal({ document }: { document: KnowledgeDocumentDetails }) {
-  return document.name.toLowerCase().endsWith(".pdf") ? (
-    <PdfView document={document} />
-  ) : (
-    <ReadContent documentId={document.id} />
+export function DocumentOriginal({ document, tabs }: DocumentOriginalProps) {
+  if (!document.name.toLowerCase().endsWith(".pdf")) return <ReadContent documentId={document.id} tabs={tabs} />;
+  // Its viewer has a search of its own
+  return (
+    <Stack gap="sm">
+      {tabs}
+      <PdfView document={document} />
+    </Stack>
   );
 }

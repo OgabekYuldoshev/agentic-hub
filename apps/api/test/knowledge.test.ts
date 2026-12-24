@@ -379,14 +379,15 @@ it("shows the text of a document, and searches in that document alone", async ()
     knowledgeBase: { id: base.id, name: base.name }
   });
 
-  const passages = (search?: string) => knowledge.documents.passages.query({ documentId: document.id, search });
-  const all = await passages();
-  expect(all.total).toBeGreaterThan(0);
+  const all = await knowledge.documents.passages.query({ documentId: document.id });
+  expect(all.total).toBe(all.items.length);
   expect(all.items.map(({ text }) => text).join("\n")).toContain("Ijara shartnomasi");
+
+  const rows = (search: string) => knowledge.documents.content.query({ documentId: document.id, search });
   // Another apostrophe than in the file; and a wildcard is a plain character
-  expect((await passages("QO'YISH")).total).toBe(1);
-  expect((await passages("0%")).total).toBe(1);
-  expect((await passages("5%")).total).toBe(0);
+  expect(await rows("QO'YISH")).toMatchObject({ total: 1, items: [{ number: 2 }] });
+  expect(await rows("0%")).toMatchObject({ total: 1, items: [{ number: 3 }] });
+  expect(await rows("5%")).toMatchObject({ total: 0 });
 
   const query = "Apostil qo'yish";
   const inBase = await knowledge.search.query({ knowledgeBaseId: base.id, query });
@@ -402,7 +403,7 @@ it("shows the text of a document, and searches in that document alone", async ()
 it("shows a document as its author made it", async () => {
   const base = await makeBase();
   const { content } = admin.trpc.knowledge.documents;
-  const csv = await upload(base.id, "a.csv", "Xizmat;Boj;\nIjara;1 BHM;\n;;\nSotish;2 BHM;\n");
+  const csv = await upload(base.id, "a.csv", "Xizmat;Izoh;Boj;\nIjara;;1 BHM;\n;;;\nSotish;;2 BHM;\n");
   expect(await content.query({ documentId: csv.id })).toEqual({
     kind: "table",
     sheets: ["1-varaq"],

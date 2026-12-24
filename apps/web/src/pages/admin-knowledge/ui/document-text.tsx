@@ -1,91 +1,86 @@
-import { Highlight, Stack, Text } from "@mantine/core";
+import type { ReactNode } from "react";
+import { Group, Stack, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { parseAsBoolean, useQueryState } from "nuqs";
 
-import { isPendingDocument, type KnowledgeDocumentDetails, type KnowledgeText } from "@/entities/knowledge";
+import {
+  isPendingDocument,
+  type KnowledgeDocumentDetails,
+  KnowledgeModelAlert,
+  type KnowledgeText
+} from "@/entities/knowledge";
 
 import { trpc } from "@/shared/api";
 import { listQueryOptions, useListSearch } from "@/shared/lib";
 import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 
+import { AiSearch } from "./ai-search.tsx";
 import { FoundPassages } from "./found-passages.tsx";
-import { type TextQuery, TextSearch } from "./text-search.tsx";
+import { MarkedText } from "./marked-text.tsx";
+import { useOpenedRows } from "./use-opened-rows.ts";
 
-/** The server finds oʻ by any apostrophe, so each way to write it is marked. */
-const spellings = (search: string) => [..."'ʻʼ‘’`´"].map((apostrophe) => search.replace(/['ʻʼ‘’`´]/g, apostrophe));
+const columnsFor = (isOpened: (id: string) => boolean): DataTableColumn<KnowledgeText>[] => [
+  {
+    key: "place",
+    header: "Joyi",
+    width: 180,
+    render: ({ id, heading, page }) => (
+      <Stack gap={0}>
+        {heading && <MarkedText short={!isOpened(id)}>{heading}</MarkedText>}
+        {page !== null && (
+          <Text size="xs" c="dimmed">
+            {page}-bet
+          </Text>
+        )}
+      </Stack>
+    )
+  },
+  {
+    key: "text",
+    header: "Matn",
+    render: ({ id, text }) => <MarkedText short={!isOpened(id)}>{text}</MarkedText>
+  }
+];
 
-const columnsFor = (search: string | null): DataTableColumn<KnowledgeText>[] => {
-  const marked = search ? spellings(search) : [];
-  return [
-    {
-      key: "place",
-      header: "Joyi",
-      width: 220,
-      render: ({ heading, page }) => (
-        <Stack gap={0}>
-          {heading && (
-            <Highlight size="sm" highlight={marked} style={{ overflowWrap: "anywhere" }}>
-              {heading}
-            </Highlight>
-          )}
-          {page !== null && (
-            <Text size="xs" c="dimmed">
-              {page}-bet
-            </Text>
-          )}
-        </Stack>
-      )
-    },
-    {
-      key: "text",
-      header: "Matn",
-      render: ({ text }) => (
-        <Highlight size="sm" highlight={marked} style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-          {text}
-        </Highlight>
-      )
-    }
-  ];
-};
+interface DocumentTextProps {
+  document: KnowledgeDocumentDetails;
+  /** They share a row with the search */
+  tabs: ReactNode;
+}
 
-/** The text of a document in the pieces it is searched by, and the two kinds of search in it. */
-export function DocumentText({ document }: { document: KnowledgeDocumentDetails }) {
+/** The pieces a document is searched by, and that very search. */
+export function DocumentText({ document, tabs }: DocumentTextProps) {
   const list = useListSearch([]);
-  const [ai, setAi] = useQueryState("ai", parseAsBoolean.withDefault(false));
-  const { page, size, search } = list.params;
-  const query = search ? { text: search, byMeaning: ai } : null;
+  const { isOpened, toggle } = useOpenedRows<string>();
+  const { page, size, search: question } = list.params;
   const { data, isPending, isPlaceholderData, error } = useQuery(
     trpc.knowledge.documents.passages.queryOptions(
-      { documentId: document.id, page, size, search },
+      { documentId: document.id, page, size },
       // A document that is processed again gets a new text under the same id
-      { ...listQueryOptions, enabled: !query?.byMeaning, staleTime: 0 }
+      { ...listQueryOptions, enabled: !question, staleTime: 0 }
     )
   );
 
-  const onSearch = (next: TextQuery | null) => {
-    void setAi(next?.byMeaning || null);
-    list.setSearch(next?.text ?? null);
-  };
-
-  let empty = "Hech narsa topilmadi";
-  if (!search) empty = isPendingDocument(document) ? "Matn hujjat qayta ishlangach ko'rinadi" : "Matn yo'q";
-
   return (
     <Stack gap="sm">
-      <TextSearch query={query} onSearch={onSearch} />
-      {query?.byMeaning ? (
-        <FoundPassages knowledgeBaseId={document.knowledgeBase.id} documentId={document.id} question={query.text} />
+      <Group justify="space-between" gap="sm">
+        {tabs}
+        <AiSearch question={question ?? null} onSearch={list.setSearch} />
+      </Group>
+      <KnowledgeModelAlert />
+      {question ? (
+        <FoundPassages knowledgeBaseId={document.knowledgeBase.id} documentId={document.id} question={question} />
       ) : (
         <>
           <FormErrorAlert error={error} />
           <DataTable
-            columns={columnsFor(list.state.search)}
+            columns={columnsFor(isOpened)}
             rows={data?.items}
             getRowKey={(passage) => passage.id}
+            onRowClick={(passage) => toggle(passage.id)}
             loading={isPending}
             fetching={isPlaceholderData}
-            empty={empty}
+            empty={isPendingDocument(document) ? "Parchalar hujjat qayta ishlangach ko'rinadi" : "Parcha yo'q"}
             pagination={
               data && data.total > 0
                 ? {

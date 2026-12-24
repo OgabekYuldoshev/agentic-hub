@@ -82,7 +82,7 @@ export function viewOf(table: Table): TableView {
       const inHeader = header !== null && number > header.start && number <= header.end + 1;
       return !inHeader && cells.some(Boolean);
     });
-  const used = new Set(names.flatMap((name, column) => (name ? [column] : [])));
+  const used = new Set<number>();
   for (const { cells } of rows) for (const [column, cell] of cells.entries()) if (cell) used.add(column);
   const shown = [...used].sort((a, b) => a - b);
   return {

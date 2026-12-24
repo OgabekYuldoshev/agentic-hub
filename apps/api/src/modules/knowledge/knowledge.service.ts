@@ -16,7 +16,7 @@ import {
   type Page
 } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
-import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
 
 import type { Actor } from "../../core/actor.ts";
@@ -31,7 +31,7 @@ import { REQUEUED } from "./knowledge-model.ts";
 import { type Block, UnreadableDocumentError } from "./parsing/blocks.ts";
 import type { TableView } from "./parsing/table.ts";
 import type { Search } from "./search.ts";
-import { APOSTROPHES, unifyApostrophes } from "./search-text.ts";
+import { matcherOf } from "./search-text.ts";
 
 const { agentKnowledgeBases, agents, knowledgeBases, knowledgeChunks, knowledgeCleanups, knowledgeDocuments } = schema;
 
@@ -316,8 +316,12 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
         }
       );
       if (!content) throw new AppError("NOT_FOUND");
+      const matches = input.search ? matcherOf(input.search) : () => true;
       if (content.kind === "text") {
-        const { items, ...page } = pageOf(content.blocks, input);
+        const { items, ...page } = pageOf(
+          content.blocks.filter(({ text }) => matches(text)),
+          input
+        );
         return { kind: "text", ...page, items: items.map(({ text, isHeading }) => ({ text, isHeading })) };
       }
       const table = content.tables[input.sheet];
@@ -325,23 +329,23 @@ export function createKnowledgeService({ db, storage, search, indexer }: Depende
         kind: "table",
         sheets: content.tables.map(({ name }, index) => name ?? `${index + 1}-varaq`),
         columns: table?.columns ?? [],
-        ...pageOf(table?.rows ?? [], input)
+        ...pageOf(
+          (table?.rows ?? []).filter(({ cells }) => cells.some(matches)),
+          input
+        )
       };
     },
 
     async listPassages(input: z.output<typeof knowledgePassageListSchema>): Promise<Page<KnowledgeTextView>> {
-      const { heading, text } = knowledgeChunks;
-      // Documents and keyboards write oʻ and gʻ in different ways
-      const unified = (column: typeof text | typeof heading) =>
-        sql`translate(${column}, ${APOSTROPHES}, ${"'".repeat(APOSTROPHES.length)})`;
-      const pattern = input.search ? containsPattern(unifyApostrophes(input.search)) : null;
-      const where = and(
-        eq(knowledgeChunks.documentId, input.documentId),
-        pattern ? or(ilike(unified(text), pattern), ilike(unified(heading), pattern)) : undefined
-      );
+      const where = eq(knowledgeChunks.documentId, input.documentId);
       const [items, total] = await Promise.all([
         db
-          .select({ id: knowledgeChunks.id, page: knowledgeChunks.page, heading, text })
+          .select({
+            id: knowledgeChunks.id,
+            page: knowledgeChunks.page,
+            heading: knowledgeChunks.heading,
+            text: knowledgeChunks.text
+          })
           .from(knowledgeChunks)
           .where(where)
           .orderBy(asc(knowledgeChunks.position))

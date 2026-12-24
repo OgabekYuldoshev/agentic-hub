@@ -60,11 +60,15 @@ const toLatin = (text: string) =>
       return letter === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
     });
 
-/** What people type for the apostrophe of oʻ and gʻ */
-export const APOSTROPHES = "ʻʼ‘’`´";
-const ANY_APOSTROPHE = new RegExp(`[${APOSTROPHES}]`, "g");
+/** Documents and keyboards write the apostrophe of oʻ and gʻ in different ways. */
+const unifyApostrophes = (text: string) => text.normalize("NFC").replace(/[ʻʼ‘’`´]/g, "'");
 
-export const unifyApostrophes = (text: string) => text.normalize("NFC").replace(ANY_APOSTROPHE, "'");
+/** Whether a text has these very letters, in any case. */
+export function matcherOf(search: string): (text: string) => boolean {
+  const fold = (text: string) => unifyApostrophes(text).toLowerCase();
+  const wanted = fold(search);
+  return (text) => fold(text).includes(wanted);
+}
 
 /**
  * A text as the embedding model gets it; people see the original. bge-m3 knows Uzbek in Latin letters far better: with
