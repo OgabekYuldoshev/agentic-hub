@@ -52,14 +52,9 @@ export const router = createBrowserRouter([
                 lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentsPage })
               },
               {
-                path: agentPath("new"),
-                loader: requirePermission("AGENT_MANAGE"),
-                lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentCreatePage })
-              },
-              {
                 path: agentPath(":id"),
                 loader: requirePermission("AGENT_READ"),
-                lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentEditPage })
+                lazy: async () => ({ Component: (await import("@/pages/admin-agents")).AgentPage })
               },
               {
                 path: "*",

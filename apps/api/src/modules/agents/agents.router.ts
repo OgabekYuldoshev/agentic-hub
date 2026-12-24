@@ -1,4 +1,11 @@
-import { agentCreateSchema, agentListSchema, agentTrySchema, agentUpdateSchema, idSchema } from "@adliya/contracts";
+import {
+  agentConfigureSchema,
+  agentCreateSchema,
+  agentListSchema,
+  agentTrySchema,
+  agentUpdateSchema,
+  idSchema
+} from "@adliya/contracts";
 import { z } from "zod";
 
 import { permitted, router, signedIn } from "../../trpc/init.ts";
@@ -23,6 +30,9 @@ export const agentsRouter = router({
   update: permitted("AGENT_MANAGE")
     .input(agentUpdateSchema)
     .mutation(({ ctx, input }) => ctx.services.agents.update(ctx.actor, input)),
+  configure: permitted("AGENT_MANAGE")
+    .input(agentConfigureSchema)
+    .mutation(({ ctx, input }) => ctx.services.agents.configure(ctx.actor, input)),
   /** Streams: call it through the client's streaming link. */
   try: permitted("AGENT_MANAGE")
     .input(agentTrySchema)

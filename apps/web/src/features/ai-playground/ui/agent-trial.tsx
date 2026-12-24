@@ -20,7 +20,7 @@ export function AgentTrial({ name, draft }: { name: string; draft: AgentDraft })
   const answerer: Answerer | null =
     model && instructions.trim()
       ? {
-          name: `${name || "Agent"} · ${model.name}`,
+          name: `${name} · ${model.name}`,
           ask: (question, signal) =>
             trpcClient.agents.try.mutate(
               { modelId, instructions, internalOnly, maxOutputTokens, ...question },
@@ -52,11 +52,7 @@ export function AgentTrial({ name, draft }: { name: string; draft: AgentDraft })
         conversation={conversation}
         answerer={answerer}
         title="Agentni sinab ko'ring"
-        text={
-          answerer
-            ? "Formadagi hozirgi matn bilan javob beradi, saqlash shart emas"
-            : "Avval ko'rsatma yozing va model tanlang"
-        }
+        text={answerer ? "Formadagi hozirgi matn bilan javob beradi, saqlash shart emas" : "Avval ko'rsatma yozing"}
       />
     </Paper>
   );

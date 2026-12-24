@@ -10,9 +10,18 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number];
 export const AGENT_INSTRUCTIONS_MAX = 20_000;
 export const AGENT_OUTPUT_TOKENS = { min: 256, max: 32_000, default: 4096 } as const;
 
-/** What decides how an agent answers. */
+const modelId = z.uuid("Modelni tanlang");
+
+/** What an agent is, in the drawer that makes and edits it. */
+const details = {
+  name: z.string().trim().min(1, "Nomini kiriting").max(100, "Ko'pi bilan 100 ta belgi"),
+  description: optionalText(500),
+  status: z.enum(AGENT_STATUSES),
+  modelId
+};
+
+/** How an agent answers, on its own page. */
 const behaviour = {
-  modelId: z.uuid("Modelni tanlang"),
   instructions: z
     .string()
     .trim()
@@ -28,20 +37,20 @@ const behaviour = {
     .max(AGENT_OUTPUT_TOKENS.max, `Ko'pi bilan ${AGENT_OUTPUT_TOKENS.max}`)
 };
 
-const agentFields = {
-  name: z.string().trim().min(1, "Nomini kiriting").max(100, "Ko'pi bilan 100 ta belgi"),
-  description: optionalText(500),
-  status: z.enum(AGENT_STATUSES),
-  /** Whoever holds one of these roles may use the agent */
-  roleIds: z.array(idSchema).max(100),
-  ...behaviour
-};
+/** A new agent has no instructions yet and is open to nobody. */
+export const agentCreateSchema = z.object(details);
+export const agentUpdateSchema = z.object({ id: idSchema, ...details });
 
-export const agentCreateSchema = z.object(agentFields);
-export const agentUpdateSchema = z.object({ id: idSchema, ...agentFields });
+/** Instructions are required here, so an agent opened to a role always has them. */
+export const agentConfigureSchema = z.object({
+  id: idSchema,
+  ...behaviour,
+  /** Whoever holds one of these roles may use the agent */
+  roleIds: z.array(idSchema).max(100)
+});
 
 /** Tries an agent as it is typed now, saved or not. */
-export const agentTrySchema = conversationSchema.extend(behaviour);
+export const agentTrySchema = conversationSchema.extend({ modelId, ...behaviour });
 
 export const agentListSchema = pageSchema.extend({
   search: z.string().trim().max(100).optional(),

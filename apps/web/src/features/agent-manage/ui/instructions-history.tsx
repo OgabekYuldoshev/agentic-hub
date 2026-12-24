@@ -19,6 +19,11 @@ export function InstructionsHistory({ agentId, onUse }: InstructionsHistoryProps
     <QueryContent query={query}>
       {(versions) => (
         <Stack gap="sm">
+          {versions.length === 0 && (
+            <Text size="sm" c="dimmed">
+              Ko'rsatma hali yozilmagan
+            </Text>
+          )}
           {versions.map(({ version, instructions, authorLabel, createdAt }, index) => (
             <Paper key={version} withBorder p="md">
               <Stack gap="xs">

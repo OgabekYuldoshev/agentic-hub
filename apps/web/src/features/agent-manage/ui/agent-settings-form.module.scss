@@ -14,6 +14,7 @@
   @media (min-width: 75em) {
     position: sticky;
     top: calc(var(--app-shell-header-height, 0px) + var(--mantine-spacing-lg));
-    height: calc(100dvh - var(--app-shell-header-height, 0px) - var(--mantine-spacing-lg) * 2);
+    // 9.25rem: the title above, so that the question field is in view before any scrolling
+    height: calc(100dvh - var(--app-shell-header-height, 0px) - var(--mantine-spacing-lg) * 2 - 9.25rem);
   }
 }

@@ -24,5 +24,5 @@ export type AiSection = (typeof AI_SECTIONS)[number];
 /** `/admin/ai/providers`: the models agents may use, or the servers behind them. */
 export const aiPath = (section: AiSection = "models") => `${ROUTES.ai}/${section}`;
 
-/** `/admin/agents/new` or an agent's own page. */
-export const agentPath = (id: string | "new") => `${ROUTES.agents}/${id}`;
+/** An agent's own page. */
+export const agentPath = (id: string) => `${ROUTES.agents}/${id}`;

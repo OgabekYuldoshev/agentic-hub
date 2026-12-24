@@ -21,6 +21,9 @@ export const useCreateAgent = () =>
 export const useUpdateAgent = () =>
   useMutation(trpc.agents.update.mutationOptions({ ...inForm, ...useSaved("O'zgarishlar saqlandi") }));
 
+export const useConfigureAgent = () =>
+  useMutation(trpc.agents.configure.mutationOptions({ ...inForm, ...useSaved("O'zgarishlar saqlandi") }));
+
 /** Only lists are refreshed: the page of the deleted agent may still be open. */
 export function useDeleteAgent() {
   const queryClient = useQueryClient();

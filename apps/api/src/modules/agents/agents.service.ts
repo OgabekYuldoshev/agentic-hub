@@ -1,12 +1,14 @@
 import type {
   AgentStatus,
   AiTryEvent,
+  agentConfigureSchema,
   agentCreateSchema,
   agentListSchema,
   agentTrySchema,
   agentUpdateSchema,
   Page
 } from "@adliya/contracts";
+import { AGENT_OUTPUT_TOKENS } from "@adliya/contracts";
 import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
 import { and, asc, desc, eq, exists, getTableColumns, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
@@ -36,7 +38,9 @@ export interface AgentSummary {
 }
 
 export interface AgentView extends AgentSummary {
+  /** Empty until they are written for the first time */
   instructions: string;
+  /** 0 until then */
   version: number;
   maxOutputTokens: number;
 }
@@ -59,7 +63,7 @@ function explainViolation(error: unknown): never {
  * Locks the model's provider against changes until the agent is saved, so that it cannot become external in between
  * (`ai-providers.service.ts` checks the other direction).
  */
-async function requireSuitableModel(tx: Transaction, modelId: string, internalOnly: boolean): Promise<void> {
+async function lockLocation(tx: Transaction, modelId: string): Promise<{ isExternal: boolean }> {
   const [found] = await tx
     .select({ isExternal: aiProviders.isExternal })
     .from(aiModelsTable)
@@ -67,7 +71,7 @@ async function requireSuitableModel(tx: Transaction, modelId: string, internalOn
     .where(eq(aiModelsTable.id, modelId))
     .for("share");
   if (!found) throw new AppError("AI_MODEL_NOT_FOUND", { field: "modelId" });
-  if (internalOnly && found.isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
+  return found;
 }
 
 async function setRoles(tx: Transaction, agentId: string, roleIds: string[]): Promise<void> {
@@ -181,27 +185,32 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
         .where(eq(agentInstructions.agentId, id))
         .orderBy(desc(agentInstructions.version))
         .limit(HISTORY_SIZE);
-      // Every agent has at least its first text
-      if (versions.length === 0) throw new AppError("AGENT_NOT_FOUND");
+      // Nothing may be written yet; an unknown agent is another matter
+      if (versions.length === 0) await get(id);
       return versions;
     },
 
-    async create(actor: Actor, { roleIds, ...values }: z.output<typeof agentCreateSchema>): Promise<AgentView> {
+    async create(actor: Actor, values: z.output<typeof agentCreateSchema>): Promise<AgentView> {
       const id = await db
         .transaction(async (tx) => {
-          await requireSuitableModel(tx, values.modelId, values.internalOnly);
-          const [agent] = await tx.insert(agents).values(values).returning({ id: agents.id, version: agents.version });
+          const { isExternal } = await lockLocation(tx, values.modelId);
+          // Kept inside unless an external model was chosen on purpose
+          const internalOnly = !isExternal;
+          const [agent] = await tx
+            .insert(agents)
+            .values({
+              ...values,
+              instructions: "",
+              version: 0,
+              internalOnly,
+              maxOutputTokens: AGENT_OUTPUT_TOKENS.default
+            })
+            .returning({ id: agents.id });
           if (!agent) throw new Error("The agent was not created");
-          const { instructions, ...details } = values;
-          await tx
-            .insert(agentInstructions)
-            .values({ agentId: agent.id, version: agent.version, instructions, authorLabel: actor.email });
-          const uniqueRoleIds = [...new Set(roleIds)];
-          await setRoles(tx, agent.id, uniqueRoleIds);
           await recordAudit(tx, actor, {
             action: "AGENT_CREATED",
             entity: { type: "Agent", id: agent.id, label: values.name },
-            details: { ...details, roleIds: uniqueRoleIds }
+            details: { ...values, internalOnly }
           });
           return agent.id;
         })
@@ -209,12 +218,31 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
       return get(id);
     },
 
-    async update(actor: Actor, { id, roleIds, ...values }: z.output<typeof agentUpdateSchema>): Promise<AgentView> {
+    /** What the agent is: its name, status and model. */
+    async update(actor: Actor, { id, ...values }: z.output<typeof agentUpdateSchema>): Promise<AgentView> {
       await db
         .transaction(async (tx) => {
           const { agent, entity } = await lockAgent(tx, id);
-          await requireSuitableModel(tx, values.modelId, values.internalOnly);
-          const { instructions, ...details } = values;
+          const { isExternal } = await lockLocation(tx, values.modelId);
+          if (agent.internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
+          await tx.update(agents).set(values).where(eq(agents.id, id));
+          await recordAudit(tx, actor, { action: "AGENT_UPDATED", entity, details: values });
+        })
+        .catch(explainViolation);
+      return get(id);
+    },
+
+    /** How the agent answers, and to whom. */
+    async configure(
+      actor: Actor,
+      { id, roleIds, ...values }: z.output<typeof agentConfigureSchema>
+    ): Promise<AgentView> {
+      await db
+        .transaction(async (tx) => {
+          const { agent, entity } = await lockAgent(tx, id);
+          const { isExternal } = await lockLocation(tx, agent.modelId);
+          if (values.internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "internalOnly" });
+          const { instructions, ...limits } = values;
           const rewritten = instructions !== agent.instructions;
           const version = rewritten ? agent.version + 1 : agent.version;
           await tx
@@ -230,7 +258,7 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
           await recordAudit(tx, actor, {
             action: "AGENT_UPDATED",
             entity,
-            details: { ...details, version, roles: roleChanges }
+            details: { ...limits, version, roles: roleChanges }
           });
         })
         .catch(explainViolation);

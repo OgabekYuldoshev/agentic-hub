@@ -19,7 +19,7 @@ export const agents = pgTable(
     modelId: uuid()
       .notNull()
       .references(() => aiModels.id, { onDelete: "restrict" }),
-    /** The text in force; `agent_instructions` holds it too, with all before it */
+    /** The text in force; `agent_instructions` holds it too, with all before it. Empty at version 0: not written yet */
     instructions: text().notNull(),
     version: integer().notNull().default(1),
     internalOnly: boolean().notNull(),

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { AGENT_STATUSES } from "@adliya/contracts";
 import { Button, Group, Select, Stack, Text } from "@mantine/core";
 import { PlusIcon } from "@phosphor-icons/react";
@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { AgentActionsMenu } from "@/features/agent-manage";
+import { AgentActionsMenu, AgentForm } from "@/features/agent-manage";
 
 import { AGENT_STATUS_LABELS, AgentStatusBadge, type AgentSummary } from "@/entities/agent";
 import { AiLocationBadge } from "@/entities/ai-model";
@@ -15,11 +15,12 @@ import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
 import { agentPath } from "@/shared/config/routes.ts";
-import { listQueryOptions, useDocumentTitle, useListSearch } from "@/shared/lib";
+import { listQueryOptions, useDocumentTitle, useDrawerState, useListSearch } from "@/shared/lib";
 import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
 import { PageHeader } from "@/shared/ui/page-header";
 import { SearchInput } from "@/shared/ui/search-input";
+import { SideDrawer } from "@/shared/ui/side-drawer";
 
 const STATUS_OPTIONS = AGENT_STATUSES.map((value) => ({ value, label: AGENT_STATUS_LABELS[value] }));
 
@@ -32,7 +33,8 @@ export function AgentsPage() {
   const { data, isPending, isFetching, error } = useQuery(
     trpc.agents.list.queryOptions({ ...list.params, status: status ?? undefined }, listQueryOptions)
   );
-  const edit = (agent: AgentSummary) => void navigate(agentPath(agent.id));
+  const { drawer, id, open, close } = useDrawerState(["create", "edit"]);
+  const chosen = data?.items.find((agent) => agent.id === id);
 
   const columns: DataTableColumn<AgentSummary>[] = [
     {
@@ -96,7 +98,7 @@ export function AgentsPage() {
       width: 48,
       align: "right",
       interactive: true,
-      render: (agent) => <AgentActionsMenu agent={agent} onEdit={edit} />
+      render: (agent) => <AgentActionsMenu agent={agent} onEdit={() => open("edit", agent.id)} />
     });
   }
 
@@ -107,7 +109,7 @@ export function AgentsPage() {
         description="Har biri o'z sohasidagi savollarga javob beradigan yordamchilar"
         actions={
           canManage && (
-            <Button component={Link} to={agentPath("new")} leftSection={<PlusIcon />}>
+            <Button leftSection={<PlusIcon />} onClick={() => open("create")}>
               Qo'shish
             </Button>
           )
@@ -143,7 +145,7 @@ export function AgentsPage() {
         fetching={isFetching && !isPending}
         sort={list.state.sort}
         onSortChange={list.setSort}
-        onRowClick={edit}
+        onRowClick={(agent) => void navigate(agentPath(agent.id))}
         empty="Agent topilmadi"
         pagination={
           data && {
@@ -156,6 +158,15 @@ export function AgentsPage() {
           }
         }
       />
+      <SideDrawer
+        opened={canManage && (drawer === "create" || (drawer === "edit" && chosen !== undefined))}
+        onClose={close}
+        title={drawer === "edit" ? "Agentni tahrirlash" : "Yangi agent"}
+      >
+        {/* Its instructions come next, so a new agent opens at once */}
+        {drawer === "create" && <AgentForm onDone={close} onCreated={(created) => void navigate(agentPath(created))} />}
+        {drawer === "edit" && chosen && <AgentForm key={chosen.id} agent={chosen} onDone={close} />}
+      </SideDrawer>
     </Stack>
   );
 }
