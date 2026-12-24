@@ -37,17 +37,11 @@ const behaviour = {
     .max(AGENT_OUTPUT_TOKENS.max, `Ko'pi bilan ${AGENT_OUTPUT_TOKENS.max}`)
 };
 
-/** A new agent has no instructions yet and is open to nobody. */
+/** A new agent has no instructions yet, so nobody can use it. */
 export const agentCreateSchema = z.object(details);
 export const agentUpdateSchema = z.object({ id: idSchema, ...details });
 
-/** Instructions are required here, so an agent opened to a role always has them. */
-export const agentConfigureSchema = z.object({
-  id: idSchema,
-  ...behaviour,
-  /** Whoever holds one of these roles may use the agent */
-  roleIds: z.array(idSchema).max(100)
-});
+export const agentConfigureSchema = z.object({ id: idSchema, ...behaviour });
 
 /** Tries an agent as it is typed now, saved or not. */
 export const agentTrySchema = conversationSchema.extend({ modelId, ...behaviour });

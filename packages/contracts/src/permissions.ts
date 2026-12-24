@@ -31,8 +31,9 @@ export const PERMISSIONS = {
   FILE_DELETE: { group: "FILE", label: "Boshqalar yuklagan fayllarni o'chirish" },
   AI_MODEL_READ: { group: "AI", label: "AI modellar va ulanishlarni ko'rish" },
   AI_MODEL_MANAGE: { group: "AI", label: "AI model va ulanishlarni qo'shish, tahrirlash, o'chirish, sinash" },
+  AGENT_USE: { group: "AGENT", label: "Agentlardan foydalanish" },
   AGENT_READ: { group: "AGENT", label: "Agentlar sozlamalarini ko'rish" },
-  AGENT_MANAGE: { group: "AGENT", label: "Agent yaratish, tahrirlash, o'chirish, rollarga ochish" }
+  AGENT_MANAGE: { group: "AGENT", label: "Agent yaratish, tahrirlash, o'chirish, sinash" }
 } as const satisfies Record<string, { group: PermissionGroup; label: string }>;
 
 export type Permission = keyof typeof PERMISSIONS;

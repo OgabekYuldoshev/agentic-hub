@@ -1,6 +1,6 @@
-import { Link, useParams } from "react-router";
-import { Anchor, Button, Group, Stack, Text } from "@mantine/core";
-import { ArrowLeftIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { useParams } from "react-router";
+import { Button, Group, Stack, Text } from "@mantine/core";
+import { PencilSimpleIcon, RobotIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { AgentForm, AgentSettingsForm } from "@/features/agent-manage";
@@ -13,11 +13,12 @@ import { useCan } from "@/entities/session";
 import { trpc } from "@/shared/api";
 import { ROUTES } from "@/shared/config/routes.ts";
 import { useDocumentTitle, useDrawerState } from "@/shared/lib";
+import { PageBreadcrumb } from "@/shared/ui/page-breadcrumb";
 import { PageHeader } from "@/shared/ui/page-header";
 import { QueryContent } from "@/shared/ui/query-content";
 import { SideDrawer } from "@/shared/ui/side-drawer";
 
-/** One agent: its instructions and roles on the page, the rest in the drawer it was made in. */
+/** One agent: its instructions and limits on the page, the rest in the drawer it was made in. */
 export function AgentPage() {
   const { id = "" } = useParams();
   const query = useQuery(trpc.agents.get.queryOptions({ id }));
@@ -27,11 +28,10 @@ export function AgentPage() {
 
   return (
     <Stack gap="md">
-      <Anchor component={Link} to={ROUTES.agents} size="sm" w="fit-content">
-        <Group gap={6}>
-          <ArrowLeftIcon /> Agentlar
-        </Group>
-      </Anchor>
+      <PageBreadcrumb
+        parent={{ label: "Agentlar", to: ROUTES.agents, icon: <RobotIcon /> }}
+        current={query.data?.name}
+      />
       <QueryContent query={query}>
         {(agent) => (
           <>
@@ -55,11 +55,16 @@ export function AgentPage() {
                   Model o'chirib qo'yilgan
                 </Text>
               )}
+              {agent.version === 0 && (
+                <Text size="sm" c="dimmed">
+                  Ko'rsatma yozilmaguncha xodimlarga ko'rinmaydi
+                </Text>
+              )}
             </Group>
             <AgentSettingsForm
               key={agent.id}
               agent={agent}
-              aside={(draft) => <AgentTrial name={agent.name} draft={{ ...draft, modelId: agent.model.id }} />}
+              trial={(draft) => <AgentTrial name={agent.name} draft={{ ...draft, modelId: agent.model.id }} />}
             />
             <SideDrawer opened={canManage && drawer === "edit"} onClose={close} title="Agentni tahrirlash">
               {drawer === "edit" && <AgentForm agent={agent} onDone={close} />}

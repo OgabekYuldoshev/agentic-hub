@@ -9,18 +9,18 @@ import type {
   Page
 } from "@adliya/contracts";
 import { AGENT_OUTPUT_TOKENS } from "@adliya/contracts";
-import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
-import { and, asc, desc, eq, exists, getTableColumns, ilike, inArray, or } from "drizzle-orm";
+import { type Database, schema, type Transaction } from "@adliya/db";
+import { and, asc, desc, eq, getTableColumns, gt, ilike, or } from "drizzle-orm";
 import type { z } from "zod";
 
 import type { Actor } from "../../core/actor.ts";
-import { diff, recordAudit } from "../../core/audit.ts";
+import { recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
 import type { AiModelsService } from "../ai/ai-models.service.ts";
 import { streamAnswer } from "../ai/stream-answer.ts";
 
-const { agentInstructions, agentRoles, agents, aiProviders, roles, userRoles } = schema;
+const { agentInstructions, agents, aiProviders } = schema;
 const aiModelsTable = schema.aiModels;
 
 const HISTORY_SIZE = 100;
@@ -33,7 +33,6 @@ export interface AgentSummary {
   internalOnly: boolean;
   /** Not active when it or its provider is switched off: the agent cannot answer then */
   model: { id: string; name: string; isExternal: boolean; isActive: boolean };
-  roles: { id: string; code: string; name: string }[];
   updatedAt: Date;
 }
 
@@ -45,17 +44,22 @@ export interface AgentView extends AgentSummary {
   maxOutputTokens: number;
 }
 
-/** What a user sees of an agent open to them: nothing of how it is made. */
-export interface OpenAgent {
+/** What people see of an agent they may use: nothing of how it is made. */
+export interface AvailableAgent {
   id: string;
   name: string;
   description: string | null;
 }
 
+interface AgentRow {
+  agent: typeof agents.$inferSelect;
+  model: typeof aiModelsTable.$inferSelect;
+  provider: typeof aiProviders.$inferSelect;
+}
+
 function explainViolation(error: unknown): never {
   const constraint = violatedConstraint(error);
   if (constraint === "agents_name_key") throw new AppError("AGENT_NAME_TAKEN", { field: "name" });
-  if (constraint === "agent_roles_role_id_roles_id_fk") throw new AppError("ROLE_NOT_FOUND", { field: "roleIds" });
   throw error;
 }
 
@@ -74,15 +78,20 @@ async function lockLocation(tx: Transaction, modelId: string): Promise<{ isExter
   return found;
 }
 
-async function setRoles(tx: Transaction, agentId: string, roleIds: string[]): Promise<void> {
-  await tx.delete(agentRoles).where(eq(agentRoles.agentId, agentId));
-  if (roleIds.length > 0) await tx.insert(agentRoles).values(roleIds.map((roleId) => ({ agentId, roleId })));
-}
-
-const roleIdsOf = async (db: Executor, agentId: string) =>
-  (await db.select({ id: agentRoles.roleId }).from(agentRoles).where(eq(agentRoles.agentId, agentId))).map(
-    ({ id }) => id
-  );
+const summaryOf = ({ agent, model, provider }: AgentRow): AgentSummary => ({
+  id: agent.id,
+  name: agent.name,
+  description: agent.description,
+  status: agent.status,
+  internalOnly: agent.internalOnly,
+  model: {
+    id: model.id,
+    name: model.name,
+    isExternal: provider.isExternal,
+    isActive: model.isActive && provider.isActive
+  },
+  updatedAt: agent.updatedAt
+});
 
 export function createAgentsService(db: Database, aiModels: Pick<AiModelsService, "resolve">) {
   const selectAgents = () =>
@@ -92,43 +101,11 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
       .innerJoin(aiModelsTable, eq(aiModelsTable.id, agents.modelId))
       .innerJoin(aiProviders, eq(aiProviders.id, aiModelsTable.providerId));
 
-  async function summariesOf(rows: Awaited<ReturnType<typeof selectAgents>>): Promise<AgentSummary[]> {
-    if (rows.length === 0) return [];
-    const granted = await db
-      .select({ agentId: agentRoles.agentId, id: roles.id, code: roles.code, name: roles.name })
-      .from(agentRoles)
-      .innerJoin(roles, eq(roles.id, agentRoles.roleId))
-      .where(
-        inArray(
-          agentRoles.agentId,
-          rows.map(({ agent }) => agent.id)
-        )
-      )
-      .orderBy(asc(roles.name));
-    return rows.map(({ agent, model, provider }) => ({
-      id: agent.id,
-      name: agent.name,
-      description: agent.description,
-      status: agent.status,
-      internalOnly: agent.internalOnly,
-      model: {
-        id: model.id,
-        name: model.name,
-        isExternal: provider.isExternal,
-        isActive: model.isActive && provider.isActive
-      },
-      roles: granted.flatMap(({ agentId, ...role }) => (agentId === agent.id ? role : [])),
-      updatedAt: agent.updatedAt
-    }));
-  }
-
   async function get(id: string): Promise<AgentView> {
-    const rows = await selectAgents().where(eq(agents.id, id));
-    const [summary] = await summariesOf(rows);
-    const agent = rows[0]?.agent;
-    if (!summary || !agent) throw new AppError("AGENT_NOT_FOUND");
-    const { instructions, version, maxOutputTokens } = agent;
-    return { ...summary, instructions, version, maxOutputTokens };
+    const [row] = await selectAgents().where(eq(agents.id, id));
+    if (!row) throw new AppError("AGENT_NOT_FOUND");
+    const { instructions, version, maxOutputTokens } = row.agent;
+    return { ...summaryOf(row), instructions, version, maxOutputTokens };
   }
 
   async function lockAgent(tx: Transaction, id: string) {
@@ -154,26 +131,15 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
           .offset((input.page - 1) * input.size),
         db.$count(agents, where)
       ]);
-      return { items: await summariesOf(rows), total, page: input.page, size: input.size };
+      return { items: rows.map(summaryOf), total, page: input.page, size: input.size };
     },
 
-    /** The active agents opened to a role of this user. */
-    openTo: (actor: Actor): Promise<OpenAgent[]> =>
+    /** Active agents with instructions: without them an agent would answer as a bare model. */
+    available: (): Promise<AvailableAgent[]> =>
       db
         .select({ id: agents.id, name: agents.name, description: agents.description })
         .from(agents)
-        .where(
-          and(
-            eq(agents.status, "ACTIVE"),
-            exists(
-              db
-                .select({ id: agentRoles.roleId })
-                .from(agentRoles)
-                .innerJoin(userRoles, eq(userRoles.roleId, agentRoles.roleId))
-                .where(and(eq(agentRoles.agentId, agents.id), eq(userRoles.userId, actor.id)))
-            )
-          )
-        )
+        .where(and(eq(agents.status, "ACTIVE"), gt(agents.version, 0)))
         .orderBy(asc(agents.name)),
 
     /** The texts the agent has worked by, newest first. */
@@ -232,11 +198,8 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
       return get(id);
     },
 
-    /** How the agent answers, and to whom. */
-    async configure(
-      actor: Actor,
-      { id, roleIds, ...values }: z.output<typeof agentConfigureSchema>
-    ): Promise<AgentView> {
+    /** How the agent answers. */
+    async configure(actor: Actor, { id, ...values }: z.output<typeof agentConfigureSchema>): Promise<AgentView> {
       await db
         .transaction(async (tx) => {
           const { agent, entity } = await lockAgent(tx, id);
@@ -252,13 +215,10 @@ export function createAgentsService(db: Database, aiModels: Pick<AiModelsService
           if (rewritten)
             await tx.insert(agentInstructions).values({ agentId: id, version, instructions, authorLabel: actor.email });
 
-          const uniqueRoleIds = [...new Set(roleIds)];
-          const roleChanges = diff(await roleIdsOf(tx, id), uniqueRoleIds);
-          await setRoles(tx, id, uniqueRoleIds);
           await recordAudit(tx, actor, {
             action: "AGENT_UPDATED",
             entity,
-            details: { ...limits, version, roles: roleChanges }
+            details: { ...limits, version }
           });
         })
         .catch(explainViolation);

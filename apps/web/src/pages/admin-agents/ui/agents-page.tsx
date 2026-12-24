@@ -10,7 +10,6 @@ import { AgentActionsMenu, AgentForm } from "@/features/agent-manage";
 
 import { AGENT_STATUS_LABELS, AgentStatusBadge, type AgentSummary } from "@/entities/agent";
 import { AiLocationBadge } from "@/entities/ai-model";
-import { RoleBadges } from "@/entities/role";
 import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
@@ -71,7 +70,6 @@ export function AgentsPage() {
         </Stack>
       )
     },
-    { key: "roles", header: "Kimga ochiq", render: (agent) => <RoleBadges roles={agent.roles} /> },
     {
       key: "status",
       header: "Holat",

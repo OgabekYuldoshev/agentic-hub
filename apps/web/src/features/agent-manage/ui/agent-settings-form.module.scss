@@ -1,20 +1,19 @@
-// Always at hand, however long the instructions are
-.actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-}
-
-.aside {
+// A section that takes the rest of the screen under the title, which takes 15rem with the header
+.screen {
   display: flex;
   flex-direction: column;
-  height: 75dvh;
+  height: max(28rem, calc(100dvh - 15rem));
+}
 
-  // Mantine "lg". Beside the form it stays in view while the form scrolls
-  @media (min-width: 75em) {
-    position: sticky;
-    top: calc(var(--app-shell-header-height, 0px) + var(--mantine-spacing-lg));
-    // 9.25rem: the title above, so that the question field is in view before any scrolling
-    height: calc(100dvh - var(--app-shell-header-height, 0px) - var(--mantine-spacing-lg) * 2 - 9.25rem);
-  }
+.fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.text {
+  flex: 1;
+  line-height: 1.55;
+  resize: none;
 }

@@ -57,7 +57,6 @@ const settings = (input: Partial<Settings> = {}): Settings => ({
   instructions: "Be brief",
   internalOnly: true,
   maxOutputTokens: 1024,
-  roleIds: [],
   ...input
 });
 
@@ -80,7 +79,6 @@ async function makePerson(permissions: Permission[] = []) {
 }
 
 it("creates, lists, updates, configures and deletes an agent", async () => {
-  const { role } = await makePerson();
   const input = agentInput({ description: "About marriages" });
   const agent = await admin.trpc.agents.create.mutate(input);
   expect(agent).toMatchObject({
@@ -88,7 +86,6 @@ it("creates, lists, updates, configures and deletes an agent", async () => {
     version: 0,
     instructions: "",
     internalOnly: true,
-    roles: [],
     model: { id: local.model.id, isExternal: false, isActive: true }
   });
   expect(await admin.trpc.agents.history.query({ id: agent.id })).toEqual([]);
@@ -99,11 +96,10 @@ it("creates, lists, updates, configures and deletes an agent", async () => {
   expect(found.items[0]).not.toHaveProperty("instructions");
   expect(await admin.trpc.agents.list.query({ search: "marriages", status: "DRAFT" })).toMatchObject({ total: 0 });
 
-  expect(await configure(agent.id, { roleIds: [role.id, role.id] })).toMatchObject({
+  expect(await configure(agent.id)).toMatchObject({
     version: 1,
     instructions: "Be brief",
-    maxOutputTokens: 1024,
-    roles: [{ id: role.id, name: role.name }]
+    maxOutputTokens: 1024
   });
   // Neither form touches what belongs to the other
   const update = { ...input, id: agent.id, description: "", status: "DISABLED" as const };
@@ -111,10 +107,9 @@ it("creates, lists, updates, configures and deletes an agent", async () => {
     description: null,
     status: "DISABLED",
     version: 1,
-    instructions: "Be brief",
-    roles: [{ id: role.id }]
+    instructions: "Be brief"
   });
-  expect(await configure(agent.id)).toMatchObject({ name: input.name, status: "DISABLED", roles: [] });
+  expect(await configure(agent.id)).toMatchObject({ name: input.name, status: "DISABLED" });
 
   await admin.trpc.agents.remove.mutate({ id: agent.id });
   await expectError(admin.trpc.agents.get.query({ id: agent.id }), "AGENT_NOT_FOUND");
@@ -176,27 +171,30 @@ it("keeps a model that agents use", async () => {
   await admin.trpc.ai.models.remove.mutate({ id: model.id });
 });
 
-it("refuses a taken name, an unknown model and an unknown role", async () => {
-  const { id, name } = await makeAgent();
+it("refuses a taken name and an unknown model", async () => {
+  const { name } = await makeAgent();
   await expectError(makeAgent({ name: name.toUpperCase() }), "AGENT_NAME_TAKEN");
   await expectError(makeAgent({ modelId: crypto.randomUUID() }), "AI_MODEL_NOT_FOUND");
-  await expectError(configure(id, { roleIds: [crypto.randomUUID()] }), "ROLE_NOT_FOUND");
 });
 
-it("shows people only the active agents of their roles, without the instructions", async () => {
-  const person = await makePerson();
-  const other = await makePerson();
-  const openAgent = async (roleId: string, status: Details["status"] = "ACTIVE") => {
-    const { id } = await makeAgent({ status });
-    return configure(id, { roleIds: [roleId] });
-  };
-  const mine = await openAgent(person.role.id);
-  await openAgent(person.role.id, "DRAFT");
-  await openAgent(person.role.id, "DISABLED");
-  await openAgent(other.role.id);
+it("shows whoever may use agents only the ready ones, without the instructions", async () => {
+  const { trpc: person } = await makePerson(["AGENT_USE"]);
+  const ready = await makeAgent();
+  await configure(ready.id);
+  const { id: draftId } = await makeAgent({ status: "DRAFT" });
+  await configure(draftId);
+  const unwritten = await makeAgent();
 
-  expect(await person.trpc.agents.mine.query()).toEqual([{ id: mine.id, name: mine.name, description: null }]);
-  await expectError(app.anonymous.agents.mine.query(), "UNAUTHENTICATED");
+  const seen = await person.agents.available.query();
+  expect(seen).toContainEqual({ id: ready.id, name: ready.name, description: null });
+  expect(seen.map(({ id }) => id)).not.toContain(draftId);
+  expect(seen.map(({ id }) => id)).not.toContain(unwritten.id);
+
+  // Using agents opens nothing of how they are made, and seeing that does not allow using them
+  await expectError(person.agents.get.query({ id: ready.id }), "ACCESS_DENIED");
+  const { trpc: reader } = await makePerson(["AGENT_READ"]);
+  await expectError(reader.agents.available.query(), "ACCESS_DENIED");
+  await expectError(app.anonymous.agents.available.query(), "UNAUTHENTICATED");
 });
 
 it("tries an agent that is not saved, by the very rules it will work by", async () => {
@@ -240,10 +238,9 @@ it("separates reading agents from managing them", async () => {
   await expectError(reader.agents.configure.mutate({ id: agent.id, ...settings() }), "ACCESS_DENIED");
   await expectError(reader.agents.remove.mutate({ id: agent.id }), "ACCESS_DENIED");
 
-  // Choosing a model and roles needs no rights over them
+  // Choosing a model needs no rights over models
   const { trpc: manager } = await makePerson(["AGENT_READ", "AGENT_MANAGE"]);
   expect((await manager.ai.models.list.query()).length).toBeGreaterThan(0);
-  expect((await manager.roles.options.query()).length).toBeGreaterThan(0);
   expect(await manager.agents.update.mutate(input)).toMatchObject({ name: input.name });
   await expectError(manager.ai.providers.list.query(), "ACCESS_DENIED");
 });

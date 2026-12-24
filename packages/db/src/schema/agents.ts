@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-import { roles } from "./access.ts";
 import { aiModels } from "./ai.ts";
 import { createdAt, id, updatedAt } from "./columns.ts";
 
@@ -44,18 +43,4 @@ export const agentInstructions = pgTable(
     createdAt: createdAt()
   },
   (t) => [primaryKey({ columns: [t.agentId, t.version] })]
-);
-
-/** Who may use an agent. */
-export const agentRoles = pgTable(
-  "agent_roles",
-  {
-    agentId: uuid()
-      .notNull()
-      .references(() => agents.id, { onDelete: "cascade" }),
-    roleId: uuid()
-      .notNull()
-      .references(() => roles.id, { onDelete: "cascade" })
-  },
-  (t) => [primaryKey({ columns: [t.agentId, t.roleId] }), index("agent_roles_role_id_idx").on(t.roleId)]
 );

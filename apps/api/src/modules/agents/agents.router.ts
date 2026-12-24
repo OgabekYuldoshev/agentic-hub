@@ -8,13 +8,13 @@ import {
 } from "@adliya/contracts";
 import { z } from "zod";
 
-import { permitted, router, signedIn } from "../../trpc/init.ts";
+import { permitted, router } from "../../trpc/init.ts";
 
 const byId = z.object({ id: idSchema });
 
 export const agentsRouter = router({
-  /** For everybody: the agents their roles open to them. */
-  mine: signedIn.query(({ ctx }) => ctx.services.agents.openTo(ctx.actor)),
+  /** The agents ready for work, for whoever may use them. */
+  available: permitted("AGENT_USE").query(({ ctx }) => ctx.services.agents.available()),
   list: permitted("AGENT_READ")
     .input(agentListSchema)
     .query(({ ctx, input }) => ctx.services.agents.list(input)),

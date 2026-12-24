@@ -23,7 +23,7 @@ interface AgentFormProps {
   onCreated?: (id: string) => void;
 }
 
-/** What an agent is, in a drawer; `AgentSettingsForm` has its instructions and roles. */
+/** What an agent is, in a drawer; `AgentSettingsForm` has its instructions. */
 export function AgentForm({ agent, onDone, onCreated }: AgentFormProps) {
   const create = useCreateAgent();
   const update = useUpdateAgent();

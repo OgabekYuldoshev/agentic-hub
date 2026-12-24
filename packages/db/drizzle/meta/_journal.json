@@ -29,6 +29,13 @@
       "when": 1798105551845,
       "tag": "0003_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798106808942,
+      "tag": "0004_agent_roles_dropped",
+      "breakpoints": true
     }
   ]
 }

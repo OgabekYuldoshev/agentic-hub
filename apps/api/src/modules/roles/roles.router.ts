@@ -12,9 +12,7 @@ export const rolesRouter = router({
   get: permitted("ROLE_READ")
     .input(byId)
     .query(({ ctx, input }) => ctx.services.roles.get(input.id)),
-  options: permitted({ anyOf: ["ROLE_READ", "ROLE_USER_MANAGE", "AGENT_MANAGE"] }).query(({ ctx }) =>
-    ctx.services.roles.options()
-  ),
+  options: permitted({ anyOf: ["ROLE_READ", "ROLE_USER_MANAGE"] }).query(({ ctx }) => ctx.services.roles.options()),
   create: permitted("ROLE_CREATE")
     .input(roleCreateSchema)
     .mutation(({ ctx, input }) => ctx.services.roles.create(ctx.actor, input)),

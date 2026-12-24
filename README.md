@@ -63,12 +63,12 @@ Ulanish (server yoki bulut xizmati) va uning modellari bazada turadi, admin ular
 
 ## Agentlar
 
-Agent = ko'rsatma + model + kirish huquqi. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, bilim bazasi va MCP ham unga biriktiriladi.
+Agent = ko'rsatma + model. Alohida "tizim" yozuvi yo'q: agentning o'zi chegara, bilim bazasi va MCP ham unga biriktiriladi.
 
-- Yaratish drawer'da: nomi, tavsifi, holati, modeli. Ko'rsatma, rollar va cheklovlar agentning o'z sahifasida (`agents.configure`); ular saqlanmaguncha agent hech kimga ko'rinmaydi.
+- Yaratish drawer'da: nomi, tavsifi, holati, modeli. Ko'rsatma va cheklovlar agentning o'z sahifasida (`agents.configure`); ko'rsatma yozilmaguncha agent xodimlarga ko'rinmaydi.
 - Ko'rsatmaning har matni `agent_instructions` da versiya bo'lib qoladi. Eskisiga qaytish yangi versiya yaratadi.
 - `internalOnly` agentga tashqi modelni ulab bo'lmaydi, u ishlatayotgan ulanishni ham "Tashqi" qilib bo'lmaydi.
-- Xodimga (`agents.mine`) faqat uning rollariga ochilgan `ACTIVE` agentlar ko'rinadi, ko'rsatmasi berilmaydi.
+- `AGENT_USE` ruxsati bor xodim hamma `ACTIVE` agentdan foydalanadi (`agents.available`), ko'rsatmasi berilmaydi. Sozlamalarni ko'rish alohida: `AGENT_READ`.
 - Agent ishlatayotgan model o'chirilmaydi.
 
 ## Production eslatmalari

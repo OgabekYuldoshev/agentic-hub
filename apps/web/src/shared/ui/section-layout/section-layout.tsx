@@ -30,6 +30,8 @@ interface SectionCardProps {
   description?: ReactNode;
   /** Top right, beside the title */
   actions?: ReactNode;
+  /** Takes all the height of its flex column */
+  fill?: boolean;
   children: ReactNode;
 }
 
@@ -66,7 +68,7 @@ export function SectionLayout<T extends string>({ items, active, label, children
 }
 
 /** A section's title, one line on what it is for, and its actions on the right. Above a table or inside a card. */
-export function SectionHeader({ title, description, actions }: Omit<SectionCardProps, "children">) {
+export function SectionHeader({ title, description, actions }: Omit<SectionCardProps, "children" | "fill">) {
   return (
     <Group justify="space-between" align="flex-start" gap="sm">
       <Stack gap={2}>
@@ -83,10 +85,10 @@ export function SectionHeader({ title, description, actions }: Omit<SectionCardP
 }
 
 /** One card of a section: its header, then its content (a form, a list). Tables come with their own frame. */
-export function SectionCard({ title, description, actions, children }: SectionCardProps) {
+export function SectionCard({ title, description, actions, fill = false, children }: SectionCardProps) {
   return (
-    <Paper withBorder radius="md" p="lg">
-      <Stack gap="md">
+    <Paper withBorder radius="md" p="lg" className={fill ? classes.fill : undefined}>
+      <Stack gap="md" className={fill ? classes.fill : undefined}>
         <SectionHeader title={title} description={description} actions={actions} />
         {children}
       </Stack>
