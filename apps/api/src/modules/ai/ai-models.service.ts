@@ -11,7 +11,7 @@ import type { SecretBox } from "../../core/secret-box.ts";
 import { accessOf } from "./ai-providers.service.ts";
 import { describeFailure, languageModel } from "./provider-client.ts";
 
-const { aiModels, aiProviders } = schema;
+const { agents, aiModels, aiProviders } = schema;
 
 /** Reasoning counts too, and a small local model may reason for long */
 const TRY_MAX_TOKENS = 4096;
@@ -137,6 +137,9 @@ export function createAiModelsService(db: Database, secrets: SecretBox) {
     async remove(actor: Actor, id: string): Promise<void> {
       await db.transaction(async (tx) => {
         const { model, entity } = await lockModel(tx, id);
+        const users = await tx.select({ name: agents.name }).from(agents).where(eq(agents.modelId, id)).limit(3);
+        if (users.length > 0)
+          throw new AppError("AI_MODEL_IN_USE", { detail: users.map(({ name }) => name).join(", ") });
         await tx.delete(aiModels).where(eq(aiModels.id, id));
         await recordAudit(tx, actor, { action: "AI_MODEL_DELETED", entity, details: { modelId: model.modelId } });
       });

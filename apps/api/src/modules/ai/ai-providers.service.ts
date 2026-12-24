@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AiProviderKind, aiProviderCreateSchema, aiProviderUpdateSchema } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
-import { asc, count, eq, getTableColumns } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns } from "drizzle-orm";
 import type { z } from "zod";
 
 import type { Actor } from "../../core/actor.ts";
@@ -10,7 +10,7 @@ import { AppError, violatedConstraint } from "../../core/errors.ts";
 import type { SecretBox } from "../../core/secret-box.ts";
 import { listProviderModels, type ProviderAccess } from "./provider-client.ts";
 
-const { aiModels, aiProviders } = schema;
+const { agents, aiModels, aiProviders } = schema;
 
 type ProviderRow = typeof aiProviders.$inferSelect;
 
@@ -45,6 +45,21 @@ function explainTakenName(error: unknown): never {
   if (violatedConstraint(error) === "ai_providers_name_key")
     throw new AppError("AI_PROVIDER_NAME_TAKEN", { field: "name" });
   throw error;
+}
+
+/** An agent that must stay inside the network would otherwise start sending its questions out. */
+async function requireNoInternalAgents(tx: Transaction, providerId: string): Promise<void> {
+  const users = await tx
+    .select({ name: agents.name })
+    .from(agents)
+    .innerJoin(aiModels, eq(aiModels.id, agents.modelId))
+    .where(and(eq(aiModels.providerId, providerId), eq(agents.internalOnly, true)))
+    .limit(3);
+  if (users.length > 0)
+    throw new AppError("AI_PROVIDER_USED_INTERNALLY", {
+      field: "isExternal",
+      detail: users.map(({ name }) => name).join(", ")
+    });
 }
 
 export function createAiProvidersService(db: Database, secrets: SecretBox) {
@@ -118,6 +133,7 @@ export function createAiProvidersService(db: Database, secrets: SecretBox) {
             throw new AppError("AI_KEY_REQUIRED", { field: "apiKey", detail: "server manzili o'zgardi" });
 
           const values = { ...details, isExternal: leavesNetwork(provider.kind, isExternal) };
+          if (values.isExternal && !provider.isExternal) await requireNoInternalAgents(tx, id);
           const sealed = apiKey ? secrets.seal(apiKey, id) : null;
           await tx
             .update(aiProviders)

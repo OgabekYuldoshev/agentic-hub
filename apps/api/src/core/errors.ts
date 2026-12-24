@@ -37,7 +37,12 @@ const ERRORS = {
   AI_MODEL_NOT_FOUND: ["NOT_FOUND", "Model topilmadi"],
   AI_MODEL_NAME_TAKEN: ["CONFLICT", "Bu nomli model mavjud"],
   AI_MODEL_DISABLED: ["CONFLICT", "Model yoki uning ulanishi o'chirib qo'yilgan"],
-  AI_UNAVAILABLE: ["BAD_GATEWAY", "AI server bilan ishlab bo'lmadi"]
+  AI_UNAVAILABLE: ["BAD_GATEWAY", "AI server bilan ishlab bo'lmadi"],
+  AI_MODEL_IN_USE: ["CONFLICT", "Modeldan agentlar foydalanyapti, avval ularga boshqa model tanlang"],
+  AI_PROVIDER_USED_INTERNALLY: ["CONFLICT", "Ulanishdan faqat ichki model bilan ishlaydigan agentlar foydalanyapti"],
+  AGENT_NOT_FOUND: ["NOT_FOUND", "Agent topilmadi"],
+  AGENT_NAME_TAKEN: ["CONFLICT", "Bu nomli agent mavjud"],
+  AGENT_INTERNAL_ONLY: ["CONFLICT", "Bu agentga tashqi modelni ulab bo'lmaydi"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 
 /** An expected failure with a code clients can branch on. `field` puts the message on that form input. */

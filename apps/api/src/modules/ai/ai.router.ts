@@ -29,7 +29,8 @@ const providersRouter = router({
 });
 
 const modelsRouter = router({
-  list: permitted("AI_MODEL_READ").query(({ ctx }) => ctx.services.aiModels.list()),
+  /** Whoever makes agents chooses a model for them */
+  list: permitted({ anyOf: ["AI_MODEL_READ", "AGENT_MANAGE"] }).query(({ ctx }) => ctx.services.aiModels.list()),
   create: permitted("AI_MODEL_MANAGE")
     .input(aiModelCreateSchema)
     .mutation(({ ctx, input }) => ctx.services.aiModels.create(ctx.actor, input)),

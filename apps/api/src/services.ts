@@ -3,6 +3,7 @@ import type { Database } from "@adliya/db";
 import type { Env } from "./core/env.ts";
 import { createSecretBox } from "./core/secret-box.ts";
 import type { FileStorage } from "./core/storage.ts";
+import { type AgentsService, createAgentsService } from "./modules/agents/agents.service.ts";
 import { type AiModelsService, createAiModelsService } from "./modules/ai/ai-models.service.ts";
 import { type AiProvidersService, createAiProvidersService } from "./modules/ai/ai-providers.service.ts";
 import { createFilesService, type FilesService } from "./modules/files/files.service.ts";
@@ -17,6 +18,7 @@ export interface Services {
   files: FilesService;
   aiProviders: AiProvidersService;
   aiModels: AiModelsService;
+  agents: AgentsService;
 }
 
 /** Where modules are wired together. */
@@ -33,6 +35,7 @@ export function createServices(
     profile: createProfileService(db, users),
     files: createFilesService(db, storage),
     aiProviders: createAiProvidersService(db, secrets),
-    aiModels: createAiModelsService(db, secrets)
+    aiModels: createAiModelsService(db, secrets),
+    agents: createAgentsService(db)
   };
 }

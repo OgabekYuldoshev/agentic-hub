@@ -20,11 +20,14 @@ type AuditAction =
   | "AI_PROVIDER_DELETED"
   | "AI_MODEL_CREATED"
   | "AI_MODEL_UPDATED"
-  | "AI_MODEL_DELETED";
+  | "AI_MODEL_DELETED"
+  | "AGENT_CREATED"
+  | "AGENT_UPDATED"
+  | "AGENT_DELETED";
 
 interface AuditEntry {
   action: AuditAction;
-  entity: { type: "User" | "Role" | "AiProvider" | "AiModel"; id: string; label: string };
+  entity: { type: "User" | "Role" | "AiProvider" | "AiModel" | "Agent"; id: string; label: string };
   details?: Record<string, unknown>;
 }
 

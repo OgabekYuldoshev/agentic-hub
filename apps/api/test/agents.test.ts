@@ -1,0 +1,190 @@
+import type { Permission } from "@adliya/contracts";
+import { schema } from "@adliya/db";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, expect, it } from "vitest";
+
+import { expectError } from "./expect-error.ts";
+import { ADMIN, startApp, type TestApp } from "./harness.ts";
+
+const PASSWORD = "Password1";
+let app: TestApp;
+let admin: Awaited<ReturnType<TestApp["browser"]>>;
+let local: Awaited<ReturnType<typeof makeModel>>;
+let external: Awaited<ReturnType<typeof makeModel>>;
+let serial = 0;
+
+beforeAll(async () => {
+  app = await startApp("agents");
+  admin = await app.browser(ADMIN.email, ADMIN.password);
+  local = await makeModel(false);
+  external = await makeModel(true);
+});
+afterAll(() => app.stop());
+
+/** Nothing here calls the model, so its server does not have to exist. */
+async function makeModel(isExternal: boolean) {
+  serial += 1;
+  const provider = await admin.trpc.ai.providers.create.mutate({
+    name: `Provider ${serial}`,
+    kind: "openai-compatible",
+    baseUrl: "http://localhost:9/v1",
+    apiKey: "",
+    isExternal,
+    isActive: true
+  });
+  const model = await admin.trpc.ai.models.create.mutate({
+    providerId: provider.id,
+    modelId: "m",
+    name: `Model ${serial}`,
+    contextWindow: null,
+    supportsTools: false,
+    supportsVision: false,
+    isActive: true
+  });
+  return { provider, model };
+}
+
+type AgentInput = Parameters<typeof admin.trpc.agents.create.mutate>[0];
+
+function agentInput(input: Partial<AgentInput> = {}): AgentInput {
+  serial += 1;
+  return {
+    name: `Agent ${serial}`,
+    description: "",
+    status: "ACTIVE",
+    modelId: local.model.id,
+    instructions: "Be brief",
+    internalOnly: true,
+    maxOutputTokens: 1024,
+    roleIds: [],
+    ...input
+  };
+}
+
+const makeAgent = (input?: Partial<AgentInput>) => admin.trpc.agents.create.mutate(agentInput(input));
+
+/** A signed-in user holding a new role with these permissions. */
+async function makePerson(permissions: Permission[] = []) {
+  serial += 1;
+  const role = await admin.trpc.roles.create.mutate({
+    code: `ROLE_${serial}`,
+    name: `Role ${serial}`,
+    description: "",
+    permissions
+  });
+  const email = `person.${serial}@example.com`;
+  await admin.trpc.users.create.mutate({ email, password: PASSWORD, fullName: "Person", roleIds: [role.id] });
+  return { role, ...(await app.browser(email, PASSWORD)) };
+}
+
+it("creates, lists, updates and deletes an agent", async () => {
+  const { role } = await makePerson();
+  const input = agentInput({ roleIds: [role.id, role.id], description: "About marriages" });
+  const agent = await admin.trpc.agents.create.mutate(input);
+  expect(agent).toMatchObject({
+    name: input.name,
+    version: 1,
+    instructions: "Be brief",
+    roles: [{ id: role.id, name: role.name }],
+    model: { id: local.model.id, isExternal: false, isActive: true }
+  });
+
+  const found = await admin.trpc.agents.list.query({ search: "marriages", status: "ACTIVE" });
+  expect(found).toMatchObject({ total: 1, items: [{ id: agent.id }] });
+  expect(found.items[0]).not.toHaveProperty("instructions");
+  expect(await admin.trpc.agents.list.query({ search: "marriages", status: "DRAFT" })).toMatchObject({ total: 0 });
+
+  const update = { ...input, id: agent.id, description: "", roleIds: [], status: "DISABLED" as const };
+  expect(await admin.trpc.agents.update.mutate(update)).toMatchObject({ description: null, roles: [], version: 1 });
+
+  await admin.trpc.agents.remove.mutate({ id: agent.id });
+  await expectError(admin.trpc.agents.get.query({ id: agent.id }), "AGENT_NOT_FOUND");
+  const actions = await app.db
+    .select({ action: schema.auditLogs.action })
+    .from(schema.auditLogs)
+    .where(eq(schema.auditLogs.entityId, agent.id));
+  expect(actions.map(({ action }) => action).sort()).toEqual(["AGENT_CREATED", "AGENT_DELETED", "AGENT_UPDATED"]);
+});
+
+it("keeps every text of the instructions, and only when the text changes", async () => {
+  const input = agentInput({ instructions: "First" });
+  const { id } = await admin.trpc.agents.create.mutate(input);
+  await admin.trpc.agents.update.mutate({ ...input, id, instructions: "Second" });
+  await admin.trpc.agents.update.mutate({ ...input, id, instructions: "Second", maxOutputTokens: 2048 });
+  // Going back is one more version, not a rewrite of the past
+  expect(await admin.trpc.agents.update.mutate({ ...input, id, instructions: "First" })).toMatchObject({ version: 3 });
+
+  const history = await admin.trpc.agents.history.query({ id });
+  expect(history.map(({ version, instructions }) => [version, instructions])).toEqual([
+    [3, "First"],
+    [2, "Second"],
+    [1, "First"]
+  ]);
+  expect(history[0]?.authorLabel).toBe(ADMIN.email);
+});
+
+it("never lets an internal agent reach an external model", async () => {
+  await expectError(makeAgent({ modelId: external.model.id }), "AGENT_INTERNAL_ONLY");
+  const open = await makeAgent({ modelId: external.model.id, internalOnly: false });
+  const update = { ...agentInput({ modelId: external.model.id }), id: open.id };
+  await expectError(admin.trpc.agents.update.mutate(update), "AGENT_INTERNAL_ONLY");
+
+  // From the other side: the provider under such an agent cannot become external
+  const { provider, model } = await makeModel(false);
+  const { id } = await makeAgent({ modelId: model.id });
+  const moved = { ...provider, baseUrl: provider.baseUrl ?? "", isExternal: true };
+  await expectError(admin.trpc.ai.providers.update.mutate(moved), "AI_PROVIDER_USED_INTERNALLY");
+  await admin.trpc.agents.remove.mutate({ id });
+  expect(await admin.trpc.ai.providers.update.mutate(moved)).toMatchObject({ isExternal: true });
+});
+
+it("keeps a model that agents use", async () => {
+  const { model } = await makeModel(false);
+  const { id, name } = await makeAgent({ modelId: model.id });
+  await expect(admin.trpc.ai.models.remove.mutate({ id: model.id })).rejects.toThrow(name);
+  await expectError(admin.trpc.ai.models.remove.mutate({ id: model.id }), "AI_MODEL_IN_USE");
+  await admin.trpc.agents.remove.mutate({ id });
+  await admin.trpc.ai.models.remove.mutate({ id: model.id });
+});
+
+it("refuses a taken name, an unknown model and an unknown role", async () => {
+  const { name } = await makeAgent();
+  await expectError(makeAgent({ name: name.toUpperCase() }), "AGENT_NAME_TAKEN");
+  await expectError(makeAgent({ modelId: crypto.randomUUID() }), "AI_MODEL_NOT_FOUND");
+  await expectError(makeAgent({ roleIds: [crypto.randomUUID()] }), "ROLE_NOT_FOUND");
+});
+
+it("shows people only the active agents of their roles, without the instructions", async () => {
+  const person = await makePerson();
+  const other = await makePerson();
+  const mine = await makeAgent({ roleIds: [person.role.id] });
+  await makeAgent({ roleIds: [person.role.id], status: "DRAFT" });
+  await makeAgent({ roleIds: [person.role.id], status: "DISABLED" });
+  await makeAgent({ roleIds: [other.role.id] });
+
+  expect(await person.trpc.agents.mine.query()).toEqual([{ id: mine.id, name: mine.name, description: null }]);
+  await expectError(app.anonymous.agents.mine.query(), "UNAUTHENTICATED");
+});
+
+it("separates reading agents from managing them", async () => {
+  const agent = await makeAgent();
+  const input = { ...agentInput(), id: agent.id };
+
+  const { trpc: nobody } = await makePerson();
+  await expectError(nobody.agents.list.query({}), "ACCESS_DENIED");
+  await expectError(nobody.agents.get.query({ id: agent.id }), "ACCESS_DENIED");
+  await expectError(nobody.agents.history.query({ id: agent.id }), "ACCESS_DENIED");
+
+  const { trpc: reader } = await makePerson(["AGENT_READ"]);
+  expect(await reader.agents.get.query({ id: agent.id })).toMatchObject({ id: agent.id });
+  await expectError(reader.agents.create.mutate(agentInput()), "ACCESS_DENIED");
+  await expectError(reader.agents.update.mutate(input), "ACCESS_DENIED");
+  await expectError(reader.agents.remove.mutate({ id: agent.id }), "ACCESS_DENIED");
+
+  // Choosing a model and roles needs no rights over them
+  const { trpc: manager } = await makePerson(["AGENT_READ", "AGENT_MANAGE"]);
+  expect((await manager.ai.models.list.query()).length).toBeGreaterThan(0);
+  expect((await manager.roles.options.query()).length).toBeGreaterThan(0);
+  expect(await manager.agents.update.mutate(input)).toMatchObject({ name: input.name });
+  await expectError(manager.ai.providers.list.query(), "ACCESS_DENIED");
+});
