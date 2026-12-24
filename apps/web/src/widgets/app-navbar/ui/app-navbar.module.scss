@@ -1,0 +1,13 @@
+// Same border as the header, so the logo row and header read as one top bar
+.brand {
+  border-bottom: 1px solid var(--app-shell-border-color);
+}
+
+.footer {
+  border-top: 1px solid var(--app-shell-border-color);
+}
+
+.link {
+  padding-block: 6px;
+  border-radius: var(--mantine-radius-sm);
+}

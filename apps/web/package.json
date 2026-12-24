@@ -1,0 +1,46 @@
+{
+  "name": "@adliya/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@adliya/contracts": "workspace:*",
+    "@mantine/core": "^9.9.1",
+    "@mantine/form": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@mantine/modals": "^9.9.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "@sindresorhus/slugify": "^3.0.1",
+    "@tanstack/react-query": "^5.108.9",
+    "@trpc/client": "^11.37.2",
+    "@trpc/tanstack-react-query": "^11.37.2",
+    "dayjs": "^1.11.23",
+    "nuqs": "^2.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.4",
+    "sonner": "^2.0.8",
+    "better-auth": "^1.7.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@adliya/api": "workspace:*",
+    "@adliya/typescript-config": "workspace:*",
+    "@trpc/server": "^11.37.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "postcss": "^8.5.28",
+    "postcss-preset-mantine": "^1.18.0",
+    "postcss-simple-vars": "^7.0.1",
+    "sass-embedded": "^1.105.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.2"
+  }
+}

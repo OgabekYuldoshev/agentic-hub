@@ -1,0 +1,145 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "root": true,
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**", "!!**/dist", "!!**/dist-types", "!!packages/db/drizzle"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120,
+    "formatWithErrors": false,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "jsxQuoteStyle": "double",
+      "trailingCommas": "none",
+      "arrowParentheses": "always"
+    },
+    "parser": {
+      "jsxEverywhere": false
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [
+              [":NODE:", ":BUN:"],
+              ["react", "react/**", "react-*"],
+              ["@*/**", "!@/**", ":PACKAGE:"],
+              ":BLANK_LINE:",
+              "@/app/**",
+              ":BLANK_LINE:",
+              "@/pages/**",
+              ":BLANK_LINE:",
+              "@/widgets/**",
+              ":BLANK_LINE:",
+              "@/features/**",
+              ":BLANK_LINE:",
+              "@/entities/**",
+              ":BLANK_LINE:",
+              "@/shared/**",
+              ":BLANK_LINE:",
+              ":PATH:"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "domains": {
+      "react": "recommended"
+    },
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error",
+        "useExhaustiveDependencies": "warn",
+        "useUniqueElementIds": "error"
+      },
+      "performance": {
+        "noReExportAll": "error"
+      },
+      "complexity": {
+        "noUselessFragments": "error",
+        "noBannedTypes": "error",
+        "noForEach": "off"
+      },
+      "a11y": {
+        "useKeyWithClickEvents": "off",
+        "noSvgWithoutTitle": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noEnum": "warn",
+        "noExportedImports": "error",
+        "noNamespace": "error",
+        "noNestedTernary": "error",
+        "useDefaultSwitchClause": "error",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "filenameCases": ["kebab-case"],
+            "requireAscii": true
+          }
+        },
+        "useNumericSeparators": "error",
+        "useReactFunctionComponents": "error",
+        "useExportsLast": "off",
+        "noDefaultExport": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noAlert": "error",
+        "noVar": "error",
+        "useAwait": "warn",
+        "noEmptyInterface": "error"
+      }
+    }
+  },
+  "css": {
+    "formatter": {
+      "enabled": false
+    },
+    "linter": {
+      "enabled": false
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.config.*"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noReExportAll": "off"
+          }
+        }
+      }
+    }
+  ]
+}

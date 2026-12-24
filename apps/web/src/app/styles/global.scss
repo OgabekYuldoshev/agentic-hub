@@ -1,0 +1,73 @@
+// Filled alerts are a solid colour with white text: what sits inside follows suit. Dimmed text and links stay
+// readable, and a button turns white with the alert's colour as text, instead of vanishing into the background.
+.mantine-Alert-root[data-variant="filled"] {
+  --mantine-color-dimmed: rgba(255, 255, 255, 0.82);
+
+  .mantine-Anchor-root {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .mantine-Button-root,
+  .mantine-ActionIcon-root {
+    --button-bg: var(--mantine-color-white);
+    --button-hover: rgba(255, 255, 255, 0.88);
+    --button-color: var(--alert-bg);
+    --ai-bg: var(--mantine-color-white);
+    --ai-hover: rgba(255, 255, 255, 0.88);
+    --ai-color: var(--alert-bg);
+  }
+}
+
+// Drawer header at a fixed height, so content that sticks inside the drawer can sit just below it: the header itself
+// is sticky over the scrolling content
+.mantine-Drawer-root {
+  --drawer-header-height: calc(4rem * var(--mantine-scale));
+}
+
+.mantine-Drawer-header {
+  height: var(--drawer-header-height);
+  min-height: 0;
+  padding-block: 0;
+}
+
+// Phones (narrower than Mantine's "sm")
+@media (max-width: 47.99em) {
+  // Tabs stay on one line and scroll sideways instead of wrapping into several rows above the content
+  .mantine-Tabs-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .mantine-Tabs-tab {
+    flex-shrink: 0;
+  }
+
+  .mantine-SegmentedControl-root {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  // Fixed widths must not reach past the screen
+  .mantine-Popover-dropdown,
+  .mantine-Menu-dropdown,
+  .mantine-Tooltip-tooltip {
+    max-width: calc(100vw - 16px);
+  }
+
+  // iOS Safari zooms the page in when a field with text under 16px gets the focus. Selects are read-only inputs
+  // and open no keyboard
+  .mantine-Input-input:not([readonly]):not([type="button"]) {
+    font-size: 16px;
+  }
+}

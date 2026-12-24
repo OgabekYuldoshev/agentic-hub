@@ -1,0 +1,60 @@
+# Adliya Agents
+
+Adliya tizimlari uchun AI agentlar platformasi. Hozircha birinchi bosqich tayyor: kirish (login/parol, cookie sessiya), foydalanuvchilar, rollar va ruxsatlar (RBAC).
+
+## Ishga tushirish
+
+Kerak: Node 22+, pnpm 12, ishlab turgan Docker (Compose bilan).
+
+```sh
+pnpm start
+```
+
+Buyruq `.env` ni yaratadi (yo'q bo'lsa), paketlarni o'rnatadi, Postgres :5436, SeaweedFS S3 :8336 va Qdrant :6336 ni ko'taradi, so'ng web (http://localhost:5200) va API (http://localhost:4000) ni ishga tushiradi. `Ctrl+C` web va API ni to'xtatadi, konteynerlar ishlab turadi: ularni `pnpm infra:down` to'xtatadi, ma'lumotlar saqlanadi.
+
+API ishga tushganda migratsiyalarni qo'llaydi, ruxsatlar katalogini bazaga yozadi va administrator yo'q bo'lsa, uni yaratadi: `admin` / `Admin12345` (`.env` dagi `ADMIN_USERNAME`, `ADMIN_PASSWORD`). `NODE_ENV=production` da standart parol, secret va Qdrant kaliti qabul qilinmaydi.
+
+## Buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `pnpm start` | Hammasini tayyorlab, dev rejimda ishga tushirish |
+| `pnpm dev` | Faqat web va API (infratuzilma allaqachon ishlayotgan bo'lsa) |
+| `pnpm preview` | Production build'ni lokal ishga tushirib ko'rish |
+| `pnpm infra:up` / `infra:down` / `infra:logs` | Konteynerlarni ko'tarish, to'xtatish, loglari |
+| `pnpm typecheck` | Barcha paketlar tiplarini tekshirish |
+| `pnpm test:integration` | API testlari (`infra:up` kerak; har fayl o'z bazasini yaratib, o'chiradi) |
+| `pnpm check` / `pnpm check:fix` | Biome: lint va format |
+| `pnpm build` | Production build |
+| `pnpm db:generate --name <nom>` | Sxema o'zgargach yangi migratsiya |
+
+## Tuzilma
+
+```
+apps/
+  api/                Hono + tRPC + Better Auth
+    src/core/         env, xatolar, audit, S3 storage, Qdrant ulanishi, actor
+    src/modules/      har modul: *.service.ts (qoidalar) + *.router.ts (tRPC)
+    src/trpc/         signedIn, permitted("CODE") va AppRouter
+    src/services.ts   modullar bir-biriga shu yerda ulanadi
+  web/                Vite + React + Mantine, Feature-Sliced Design
+    src/              app → pages → widgets → features → entities → shared
+packages/
+  contracts/          Ruxsatlar katalogi, zod sxemalar, xato kodlari (api va web uchun umumiy)
+  db/                 Drizzle sxema, migratsiyalar, ulanish
+```
+
+Yangi modul: `contracts/permissions.ts` ga kodlar, `db/src/schema` ga jadvallar, `api/src/modules/<nom>` ga service va router, `trpc/router.ts` va `services.ts` ga bittadan qator.
+
+## Kirish huquqlari qoidalari
+
+- Foydalanuvchi ruxsatlari har so'rovda bazadan o'qiladi: bloklash va rol o'zgarishi darhol kuchga kiradi.
+- Hech kim o'zida yo'q ruxsatni bera yoki ola olmaydi, `SUPER_ADMIN` ga faqat `SUPER_ADMIN` tega oladi.
+- Tizim rollari (`SUPER_ADMIN`, `USER`) o'chirilmaydi; biriktirilgan rol o'chirilmaydi; bosh administrator bloklanmaydi.
+- UI tugmalarni faqat yashiradi, har bir ruxsatni server tekshiradi.
+
+## Production eslatmalari
+
+- Web va API bitta origin'da bo'lishi kerak (`/api` ni proxy qiling); `WEB_ORIGIN` shu manzil.
+- `TRUST_PROXY=true` faqat `X-Real-IP` ni o'zi yozadigan proxy ortida.
+- Login urinishlari hisobi xotirada saqlanadi: bir nechta API nusxasi uchun umumiy saqlash joyi kerak.

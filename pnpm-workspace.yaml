@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  # Optional dependency of sass-embedded; ships prebuilt binaries
+  "@parcel/watcher": false

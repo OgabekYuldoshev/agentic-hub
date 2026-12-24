@@ -1,0 +1,15 @@
+.details {
+  width: 100%;
+  margin-top: var(--mantine-spacing-lg);
+  text-align: center;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+
+  pre {
+    text-align: left;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}

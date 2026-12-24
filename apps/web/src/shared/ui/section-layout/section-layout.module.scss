@@ -1,0 +1,32 @@
+@use "@/shared/styles/mantine" as *;
+
+// The column itself sticks: with the grid aligned to the top it is only as tall as the menu, so a sticky child
+// would have no room to move. Side by side only; stacked on phones it would cover the content.
+.nav {
+  // Mantine "sm"; a literal, since Sass runs before postcss-simple-vars
+  @media (min-width: 48em) {
+    position: sticky;
+    top: calc(var(--app-shell-header-height, 56px) + var(--mantine-spacing-lg));
+  }
+}
+
+.menu {
+  @include phone {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.item {
+  @include phone {
+    flex-shrink: 0;
+    width: auto;
+    border-radius: var(--mantine-radius-sm);
+    white-space: nowrap;
+  }
+}

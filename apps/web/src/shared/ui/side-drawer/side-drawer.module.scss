@@ -1,0 +1,12 @@
+.actions {
+  position: sticky;
+  bottom: calc(var(--mb-padding, var(--mantine-spacing-lg)) * -1);
+  // Positioned field parts (NumberInput controls, input sections) would otherwise paint over the footer
+  z-index: 2;
+  // Edge to edge like the header border: bleed over the drawer body's side padding
+  margin-top: var(--mantine-spacing-xl);
+  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-lg)) * -1);
+  padding: var(--mantine-spacing-md) var(--mb-padding, var(--mantine-spacing-lg));
+  background-color: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
+}

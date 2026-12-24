@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-types
+.turbo
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+
+# Written by a VS Code extension
+.github/modernize/

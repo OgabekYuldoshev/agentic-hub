@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#047857" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adliya Agents</title>
+    <!-- Applies the saved color scheme before first paint: no light flash in dark mode -->
+    <script>
+      try {
+        const saved = localStorage.getItem("mantine-color-scheme-value");
+        document.documentElement.setAttribute("data-mantine-color-scheme", saved === "dark" ? "dark" : "light");
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

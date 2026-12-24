@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "adliya",
+      "credentials": [{ "accessKey": "adliya", "secretKey": "adliya-secret" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

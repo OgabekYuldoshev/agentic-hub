@@ -1,0 +1,15 @@
+import { filesRouter } from "../modules/files/files.router.ts";
+import { profileRouter } from "../modules/profile/profile.router.ts";
+import { rolesRouter } from "../modules/roles/roles.router.ts";
+import { usersRouter } from "../modules/users/users.router.ts";
+import { router } from "./init.ts";
+
+/** One line per module. The web app imports only the type of this. */
+export const appRouter = router({
+  profile: profileRouter,
+  users: usersRouter,
+  roles: rolesRouter,
+  files: filesRouter
+});
+
+export type AppRouter = typeof appRouter;

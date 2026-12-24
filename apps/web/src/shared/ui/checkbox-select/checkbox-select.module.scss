@@ -1,0 +1,25 @@
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.icons {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.icon {
+  display: flex;
+
+  & + & {
+    margin-left: -6px;
+  }
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

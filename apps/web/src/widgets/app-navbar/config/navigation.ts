@@ -1,0 +1,28 @@
+import type { PermissionCheck } from "@adliya/contracts";
+import { HouseIcon, type Icon, ShieldCheckIcon, UsersIcon } from "@phosphor-icons/react";
+
+import { ROUTES } from "@/shared/config/routes.ts";
+
+export interface NavigationItem {
+  label: string;
+  to: string;
+  icon: Icon;
+  /** Shown only with this permission; everybody sees an item without one */
+  permission?: PermissionCheck;
+}
+
+export interface NavigationGroup {
+  label?: string;
+  items: NavigationItem[];
+}
+
+export const NAVIGATION: NavigationGroup[] = [
+  { items: [{ label: "Bosh sahifa", to: ROUTES.home, icon: HouseIcon }] },
+  {
+    label: "Boshqaruv",
+    items: [
+      { label: "Foydalanuvchilar", to: ROUTES.users, icon: UsersIcon, permission: "USER_READ" },
+      { label: "Rollar", to: ROUTES.roles, icon: ShieldCheckIcon, permission: "ROLE_READ" }
+    ]
+  }
+];

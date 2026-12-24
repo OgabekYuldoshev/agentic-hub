@@ -1,0 +1,52 @@
+import type { AppErrorCode } from "@adliya/contracts";
+import { TRPCError } from "@trpc/server";
+
+type TrpcCode = TRPCError["code"];
+
+/** Every expected failure: how it maps to HTTP (through tRPC) and what people read. */
+const ERRORS = {
+  UNAUTHENTICATED: ["UNAUTHORIZED", "Tizimga kiring"],
+  ACCESS_DENIED: ["FORBIDDEN", "Bu amal uchun ruxsatingiz yo'q"],
+  MISSING_PERMISSIONS: ["FORBIDDEN", "O'zingizda yo'q ruxsatlarni bera yoki ola olmaysiz"],
+  NOT_FOUND: ["NOT_FOUND", "Ma'lumot topilmadi"],
+  USERNAME_TAKEN: ["CONFLICT", "Bu login band"],
+  EMAIL_TAKEN: ["CONFLICT", "Bu elektron pochta band"],
+  ROLE_CODE_TAKEN: ["CONFLICT", "Bu kodli rol mavjud"],
+  ROLE_NOT_FOUND: ["NOT_FOUND", "Rol topilmadi"],
+  ROLE_IN_USE: ["CONFLICT", "Rol foydalanuvchilarga biriktirilgan, avval ulardan olib tashlang"],
+  SYSTEM_ROLE_PROTECTED: ["CONFLICT", "Tizim rolini o'zgartirib yoki o'chirib bo'lmaydi"],
+  SUPER_ADMIN_PROTECTED: ["CONFLICT", "SUPER_ADMIN ruxsatlarini o'zgartirib bo'lmaydi"],
+  DEFAULT_ROLE_PERMISSIONS: ["CONFLICT", "Standart rolning asosiy ruxsatlarini olib bo'lmaydi"],
+  BOOTSTRAP_ADMIN_PROTECTED: ["CONFLICT", "Bosh administratorni o'chirib, bloklab yoki huquqini olib bo'lmaydi"],
+  LAST_SUPER_ADMIN: ["CONFLICT", "Oxirgi faol SUPER_ADMIN huquqini olib bo'lmaydi"],
+  SELF_LOCKOUT: ["CONFLICT", "O'zingizni bloklay yoki o'chira olmaysiz"],
+  SELF_ROLE_REMOVAL: ["CONFLICT", "O'zingizdan rolni olib tashlay olmaysiz"],
+  SELF_PASSWORD_RESET: ["CONFLICT", "O'z parolingizni profil sahifasida o'zgartiring"],
+  INVALID_CURRENT_PASSWORD: ["BAD_REQUEST", "Joriy parol noto'g'ri"],
+  TOO_MANY_ATTEMPTS: ["TOO_MANY_REQUESTS", "Urinishlar soni oshib ketdi. Birozdan so'ng qayta urinib ko'ring"],
+  FILE_INVALID: ["BAD_REQUEST", "Fayl noto'g'ri yoki qo'llab-quvvatlanmaydi"],
+  FILE_TOO_LARGE: ["PAYLOAD_TOO_LARGE", "Fayl hajmi ruxsat etilganidan katta"]
+} as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
+
+/** An expected failure with a code clients can branch on. `field` puts the message on that form input. */
+export class AppError extends TRPCError {
+  readonly appCode: AppErrorCode;
+  readonly field: string | undefined;
+
+  constructor(appCode: AppErrorCode, options: { detail?: string; field?: string } = {}) {
+    const [code, message] = ERRORS[appCode];
+    super({ code, message: options.detail ? `${message}: ${options.detail}` : message });
+    this.name = "AppError";
+    this.appCode = appCode;
+    this.field = options.field;
+  }
+}
+
+/** The name of the violated constraint when `error` is a Postgres unique or foreign key violation. */
+export function violatedConstraint(error: unknown): string | null {
+  for (let current = error; current instanceof Error; current = current.cause) {
+    const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+    if ((code === "23505" || code === "23503") && typeof constraint === "string") return constraint;
+  }
+  return null;
+}

@@ -1,0 +1,88 @@
+@use "@/shared/styles/mantine" as *;
+
+.root {
+  overflow: hidden;
+}
+
+.body {
+  transition: opacity 150ms ease;
+}
+
+table[data-fetching] .body {
+  opacity: 0.55;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.sortIdle {
+  opacity: 0.35;
+}
+
+.footer {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.check {
+  width: 40px;
+  padding-right: 0;
+}
+
+.selected {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.headRow {
+  position: relative;
+}
+
+.bulkActions {
+  position: absolute;
+  inset: 0 0 0 40px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--mantine-spacing-sm);
+  background-color: var(--mantine-color-body);
+  font-weight: normal;
+}
+
+.phoneSort {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+// The column titles are gone on phones; the box that ticks the page and the bulk actions stay
+.selectHead {
+  @include phone {
+    &.selectHead {
+      display: block;
+    }
+
+    .headRow {
+      display: flex;
+      align-items: center;
+      min-height: 48px;
+    }
+
+    .headRow > th {
+      display: none;
+    }
+
+    .headRow > .check {
+      display: block;
+    }
+
+    .bulkActions {
+      overflow-x: auto;
+    }
+  }
+}

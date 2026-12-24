@@ -1,0 +1,26 @@
+/** Codes a client may branch on; the message beside them is for people. */
+export const APP_ERROR_CODES = [
+  "UNAUTHENTICATED",
+  "ACCESS_DENIED",
+  "MISSING_PERMISSIONS",
+  "NOT_FOUND",
+  "USERNAME_TAKEN",
+  "EMAIL_TAKEN",
+  "ROLE_CODE_TAKEN",
+  "ROLE_NOT_FOUND",
+  "ROLE_IN_USE",
+  "SYSTEM_ROLE_PROTECTED",
+  "SUPER_ADMIN_PROTECTED",
+  "DEFAULT_ROLE_PERMISSIONS",
+  "BOOTSTRAP_ADMIN_PROTECTED",
+  "LAST_SUPER_ADMIN",
+  "SELF_LOCKOUT",
+  "SELF_ROLE_REMOVAL",
+  "SELF_PASSWORD_RESET",
+  "INVALID_CURRENT_PASSWORD",
+  "TOO_MANY_ATTEMPTS",
+  "FILE_INVALID",
+  "FILE_TOO_LARGE"
+] as const;
+
+export type AppErrorCode = (typeof APP_ERROR_CODES)[number];

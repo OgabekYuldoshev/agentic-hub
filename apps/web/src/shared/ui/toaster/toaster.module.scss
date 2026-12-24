@@ -1,0 +1,116 @@
+// Mantine's Notification, rebuilt on Sonner's unstyled toast: same surface, border, radius, shadow and type scale
+.toast {
+  --toast-accent: var(--mantine-primary-color-filled);
+
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: var(--width);
+  box-sizing: border-box;
+  padding: 10px var(--mantine-spacing-xs) 10px var(--mantine-spacing-sm);
+  font-family: var(--mantine-font-family);
+  color: var(--mantine-color-text);
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-lg);
+
+  &[data-type="success"] {
+    --toast-accent: var(--mantine-color-teal-filled);
+  }
+
+  &[data-type="error"] {
+    --toast-accent: var(--mantine-color-red-filled);
+  }
+
+  &[data-type="warning"] {
+    --toast-accent: var(--mantine-color-orange-filled);
+  }
+
+  // The toasts stacked behind show only their edge, as Sonner's own look does (unstyled leaves that out)
+  &[data-expanded="false"][data-front="false"] > * {
+    opacity: 0;
+  }
+}
+
+// A filled circle with a white mark, as Mantine's Notification draws its icon
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--mantine-color-white);
+  background: var(--toast-accent);
+  border-radius: 50%;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.description {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.45;
+  // A list of failures arrives as lines
+  white-space: pre-line;
+}
+
+// "Qaytarish", "Ochish": a subtle button in the toast's colour, before the close button
+.action {
+  flex: none;
+  order: 2;
+  height: 28px;
+  padding: 0 var(--mantine-spacing-xs);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--toast-accent);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+
+  &:hover {
+    background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
+  }
+}
+
+// Mantine's CloseButton: on the right, in line with the text, gray until hovered
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  order: 3;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--mantine-color-dimmed);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    color: var(--mantine-color-text);
+    background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
+  }
+}
