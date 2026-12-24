@@ -28,9 +28,5 @@ export const aiPath = (section: AiSection = "models") => `${ROUTES.ai}/${section
 /** An agent's own page. */
 export const agentPath = (id: string) => `${ROUTES.agents}/${id}`;
 
-export const KNOWLEDGE_SECTIONS = ["documents", "search"] as const;
-export type KnowledgeSection = (typeof KNOWLEDGE_SECTIONS)[number];
-
-/** `/admin/knowledge/:id/search`: a knowledge base's documents, or a trial of the search in them. */
-export const knowledgeBasePath = (id: string, section: KnowledgeSection = "documents") =>
-  section === "documents" ? `${ROUTES.knowledge}/${id}` : `${ROUTES.knowledge}/${id}/${section}`;
+/** A knowledge base's own page. */
+export const knowledgeBasePath = (id: string) => `${ROUTES.knowledge}/${id}`;

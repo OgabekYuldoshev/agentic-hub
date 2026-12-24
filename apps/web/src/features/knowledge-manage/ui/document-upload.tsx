@@ -1,63 +1,54 @@
-import { type DragEvent, useState } from "react";
+import { type DragEvent, type ReactNode, useState } from "react";
 import { KNOWLEDGE_FILE_EXTENSIONS, MAX_FILE_SIZE } from "@adliya/contracts";
-import { Alert, Button, FileButton, Group, List, Stack, Text } from "@mantine/core";
-import { FileArrowUpIcon, UploadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { Alert, Button, FileButton, List, Stack, Tooltip } from "@mantine/core";
+import { UploadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
-import { useUploadDocuments } from "../model/use-upload-documents.ts";
+import type { DocumentUploads } from "../model/use-upload-documents.ts";
 import classes from "./document-upload.module.scss";
 
-/** Files dropped here or chosen by the button go into the base. */
-export function DocumentUpload({ knowledgeBaseId }: { knowledgeBaseId: string }) {
-  const { upload, progress, refused, dismiss } = useUploadDocuments(knowledgeBaseId);
-  const [over, setOver] = useState(false);
-  const busy = progress !== null;
+export const UPLOAD_HINT = `PDF, Word (.docx), matn (.txt, .md), har biri ${MAX_FILE_SIZE / 1024 / 1024} MB gacha. Skaner qilingan PDF o'qilmaydi`;
 
-  const send = (files: File[]) => {
-    if (files.length > 0 && !busy) upload(files);
-  };
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
-    setOver(false);
-    send([...event.dataTransfer.files]);
-  };
+export function DocumentUploadButton({ uploads: { upload, progress } }: { uploads: DocumentUploads }) {
+  const busy = progress !== null;
+  return (
+    <FileButton multiple accept={KNOWLEDGE_FILE_EXTENSIONS.join(",")} onChange={upload} disabled={busy}>
+      {(props) => (
+        <Tooltip label={UPLOAD_HINT} multiline maw={320}>
+          <Button {...props} leftSection={<UploadSimpleIcon />} disabled={busy}>
+            {progress ? `Yuklanmoqda ${progress.done + 1} / ${progress.total}` : "Yuklash"}
+          </Button>
+        </Tooltip>
+      )}
+    </FileButton>
+  );
+}
+
+/** Takes files dropped anywhere over `children`, and tells which files were refused, however they were chosen. */
+export function DocumentDropZone({ uploads, children }: { uploads: DocumentUploads; children: ReactNode }) {
+  const { upload, refused, dismiss } = uploads;
+  const [over, setOver] = useState(false);
 
   return (
-    <Stack gap="sm">
-      <section
-        aria-label="Hujjat yuklash"
-        className={classes.zone}
-        data-over={over || undefined}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={drop}
-      >
-        <Group justify="space-between" gap="sm">
-          <Group gap="sm" wrap="nowrap" miw={0}>
-            <FileArrowUpIcon size={28} className={classes.icon} />
-            <Stack gap={0}>
-              <Text size="sm" fw={500} role="status">
-                {progress
-                  ? `Yuklanmoqda: ${progress.done + 1} / ${progress.total}`
-                  : "Fayllarni shu yerga tashlang yoki tanlang"}
-              </Text>
-              <Text size="xs" c="dimmed">
-                PDF, Word (.docx), matn (.txt, .md), har biri {MAX_FILE_SIZE / 1024 / 1024} MB gacha. Skaner qilingan
-                PDF o'qilmaydi
-              </Text>
-            </Stack>
-          </Group>
-          <FileButton multiple accept={KNOWLEDGE_FILE_EXTENSIONS.join(",")} onChange={send} disabled={busy}>
-            {(props) => (
-              <Button {...props} leftSection={<UploadSimpleIcon />} loading={busy}>
-                Yuklash
-              </Button>
-            )}
-          </FileButton>
-        </Group>
-      </section>
+    <Stack
+      component="section"
+      gap="sm"
+      aria-label="Hujjatlar"
+      className={classes.zone}
+      data-over={over || undefined}
+      onDragOver={(event: DragEvent) => {
+        event.preventDefault();
+        if (event.dataTransfer.types.includes("Files")) setOver(true);
+      }}
+      onDragLeave={(event: DragEvent) => {
+        // Moving over a child also "leaves" the zone
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(event: DragEvent) => {
+        event.preventDefault();
+        setOver(false);
+        upload([...event.dataTransfer.files]);
+      }}
+    >
       {refused.length > 0 && (
         <Alert
           color="red"
@@ -78,6 +69,7 @@ export function DocumentUpload({ knowledgeBaseId }: { knowledgeBaseId: string })
           </List>
         </Alert>
       )}
+      {children}
     </Stack>
   );
 }

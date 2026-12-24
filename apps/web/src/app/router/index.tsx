@@ -62,7 +62,7 @@ export const router = createBrowserRouter([
                 lazy: async () => ({ Component: (await import("@/pages/admin-knowledge")).KnowledgeBasesPage })
               },
               {
-                path: `${knowledgeBasePath(":id")}/:section?`,
+                path: knowledgeBasePath(":id"),
                 loader: requirePermission("KNOWLEDGE_READ"),
                 lazy: async () => ({ Component: (await import("@/pages/admin-knowledge")).KnowledgeBasePage })
               },

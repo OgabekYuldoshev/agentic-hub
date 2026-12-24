@@ -25,7 +25,7 @@ export function useUploadDocuments(knowledgeBaseId: string) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [refused, setRefused] = useState<RefusedFile[]>([]);
 
-  const { mutate: upload } = useMutation({
+  const { mutate, isPending } = useMutation({
     meta: { silentError: true },
     mutationFn: async (files: File[]) => {
       setRefused([]);
@@ -57,5 +57,10 @@ export function useUploadDocuments(knowledgeBaseId: string) {
     onSettled: () => setProgress(null)
   });
 
+  const upload = (files: File[]) => {
+    if (files.length > 0 && !isPending) mutate(files);
+  };
   return { upload, progress, refused, dismiss: () => setRefused([]) };
 }
+
+export type DocumentUploads = ReturnType<typeof useUploadDocuments>;

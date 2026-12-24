@@ -1,15 +1,9 @@
 .zone {
-  padding: var(--mantine-spacing-md);
-  border: 1px dashed var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
 
+  // Outside the box, so nothing moves when files come over it
   &[data-over] {
-    background-color: var(--mantine-primary-color-light);
-    border-color: var(--mantine-primary-color-filled);
+    outline: 2px dashed var(--mantine-primary-color-filled);
+    outline-offset: 6px;
   }
-}
-
-.icon {
-  flex-shrink: 0;
-  color: var(--mantine-color-dimmed);
 }
