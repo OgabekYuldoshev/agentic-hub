@@ -1,5 +1,5 @@
-import { Alert, Button, Group, Paper, Text } from "@mantine/core";
-import { NotePencilIcon, WarningIcon } from "@phosphor-icons/react";
+import { ActionIcon, Alert, Group, Paper, Text, Tooltip } from "@mantine/core";
+import { NotePencilIcon, RobotIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { type ApiInputs, STREAMED, trpc, trpcClient } from "@/shared/api";
@@ -31,20 +31,32 @@ export function AgentTrial({ name, draft }: { name: string; draft: AgentDraft })
 
   return (
     <Paper className={classes.root}>
-      <Group justify="space-between" gap="sm" p="sm" className={classes.toolbar}>
-        <Text fw={600}>Sinash</Text>
-        <Button
-          size="xs"
-          color="gray"
-          leftSection={<NotePencilIcon />}
-          disabled={conversation.turns.length === 0}
-          onClick={conversation.clear}
-        >
-          Yangi suhbat
-        </Button>
+      <Group justify="space-between" gap="sm" wrap="nowrap" className={classes.toolbar}>
+        <Group gap="xs" wrap="nowrap" miw={0}>
+          <RobotIcon size={18} className={classes.agentIcon} />
+          <Text size="sm" fw={600} truncate="end">
+            {name}
+          </Text>
+          {model && (
+            <Text size="xs" c="dimmed" className={classes.modelName}>
+              {model.name}
+            </Text>
+          )}
+        </Group>
+        <Tooltip label="Yangi suhbat">
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            aria-label="Yangi suhbat"
+            disabled={conversation.turns.length === 0}
+            onClick={conversation.clear}
+          >
+            <NotePencilIcon size={18} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
       {model?.provider.isExternal && !internalOnly && (
-        <Alert color="orange" variant="light" radius={0} py="xs" icon={<WarningIcon />}>
+        <Alert color="orange" variant="light" radius={0} py={6} icon={<WarningIcon />}>
           Savol va ko'rsatma tashqi serverga yuboriladi. Maxfiy ma'lumot yozmang.
         </Alert>
       )}

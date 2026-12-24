@@ -9,19 +9,20 @@ import classes from "./chat.module.scss";
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-function summaryOf({ status, summary }: ChatTurn): string | null {
-  if (status === "stopped") return "To'xtatildi";
+/** The short line under an answer, and all there is to know for its tooltip. */
+function measuresOf({ summary }: ChatTurn): { short: string; full: string } | null {
   if (!summary) return null;
-  const { firstTextMs, totalMs, inputTokens, outputTokens, truncated } = summary;
-  return [
-    `Jami ${seconds(totalMs)}`,
-    firstTextMs !== null && `birinchi so'z ${seconds(firstTextMs)}`,
-    inputTokens !== null && `kirish ${inputTokens} token`,
-    outputTokens !== null && `chiqish ${outputTokens} token`,
-    truncated && "javob token limitida uzildi"
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const { firstTextMs, totalMs, inputTokens, outputTokens } = summary;
+  const join = (parts: (string | false)[]) => parts.filter(Boolean).join(" · ");
+  return {
+    short: join([seconds(totalMs), outputTokens !== null && `${outputTokens} token`]),
+    full: join([
+      `Jami ${seconds(totalMs)}`,
+      firstTextMs !== null && `birinchi so'z ${seconds(firstTextMs)}`,
+      inputTokens !== null && `kirish ${inputTokens} token`,
+      outputTokens !== null && `chiqish ${outputTokens} token`
+    ])
+  };
 }
 
 const PROGRESS: Partial<Record<ChatTurn["status"], string>> = {
@@ -32,34 +33,28 @@ const PROGRESS: Partial<Record<ChatTurn["status"], string>> = {
 
 interface ChatTurnViewProps {
   turn: ChatTurn;
+  /** Somebody else answered the turn before */
+  renamed: boolean;
   /** Given only for a finished last turn */
   onRetry?: () => void;
 }
 
 /** A question and its answer. Memoized: while one answer grows, the earlier ones stay as they are. */
-export const ChatTurnView = memo(function ChatTurnView({ turn, onRetry }: ChatTurnViewProps) {
+export const ChatTurnView = memo(function ChatTurnView({ turn, renamed, onRetry }: ChatTurnViewProps) {
   const progress = PROGRESS[turn.status];
-  const summary = summaryOf(turn);
+  const measures = measuresOf(turn);
 
   return (
-    <Stack gap="md">
+    <Stack gap="sm">
       <Text size="sm" className={classes.question}>
         {turn.prompt}
       </Text>
-      <Stack gap="xs">
-        <Group gap="xs">
-          <Text fw={600} size="sm">
+      <Stack gap={6}>
+        {renamed && (
+          <Text size="xs" c="dimmed">
             {turn.modelName}
           </Text>
-          {progress && (
-            <>
-              <Loader size={14} />
-              <Text size="xs" c="dimmed" role="status">
-                {progress}
-              </Text>
-            </>
-          )}
-        </Group>
+        )}
         {turn.answer && <Markdown text={turn.answer} />}
         {turn.status === "done" && !turn.answer && (
           <Text size="sm" c="dimmed">
@@ -71,30 +66,55 @@ export const ChatTurnView = memo(function ChatTurnView({ turn, onRetry }: ChatTu
             {turn.error}
           </Text>
         )}
-        {!progress && (
-          <Group gap={4}>
+        {turn.summary?.truncated && (
+          <Text size="xs" c="orange">
+            Javob token limitida uzildi
+          </Text>
+        )}
+        {progress ? (
+          <Group gap="xs">
+            <Loader size="xs" type="dots" />
+            <Text size="xs" c="dimmed" role="status">
+              {progress}
+            </Text>
+          </Group>
+        ) : (
+          <Group gap={2} className={classes.actions}>
             {turn.answer && (
               <CopyButton value={turn.answer}>
                 {({ copied, copy }) => (
                   <Tooltip label={copied ? "Nusxalandi" : "Nusxalash"}>
-                    <ActionIcon variant="subtle" color={copied ? "teal" : "gray"} aria-label="Nusxalash" onClick={copy}>
-                      {copied ? <CheckIcon /> : <CopyIcon />}
+                    <ActionIcon
+                      variant="subtle"
+                      size="sm"
+                      color={copied ? "teal" : "gray"}
+                      aria-label="Nusxalash"
+                      onClick={copy}
+                    >
+                      {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
                     </ActionIcon>
                   </Tooltip>
                 )}
               </CopyButton>
             )}
             {onRetry && (
-              <Tooltip label="Tanlangan modeldan qayta so'rash">
-                <ActionIcon variant="subtle" color="gray" aria-label="Qayta so'rash" onClick={onRetry}>
-                  <ArrowClockwiseIcon />
+              <Tooltip label="Qayta so'rash">
+                <ActionIcon variant="subtle" size="sm" color="gray" aria-label="Qayta so'rash" onClick={onRetry}>
+                  <ArrowClockwiseIcon size={14} />
                 </ActionIcon>
               </Tooltip>
             )}
-            {summary && (
+            {turn.status === "stopped" && (
               <Text size="xs" c="dimmed" ml={4}>
-                {summary}
+                To'xtatildi
               </Text>
+            )}
+            {measures && (
+              <Tooltip label={measures.full}>
+                <Text size="xs" c="dimmed" ml={4}>
+                  {measures.short}
+                </Text>
+              </Tooltip>
             )}
           </Group>
         )}

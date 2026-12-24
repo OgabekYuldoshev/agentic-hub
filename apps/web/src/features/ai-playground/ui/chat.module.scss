@@ -7,7 +7,17 @@
 }
 
 .toolbar {
+  padding: 6px var(--mantine-spacing-xs) 6px var(--mantine-spacing-md);
   border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.agentIcon {
+  flex-shrink: 0;
+  color: var(--mantine-primary-color-light-color);
+}
+
+.modelName {
+  flex-shrink: 0;
 }
 
 // Text lines longer than this are hard to read
@@ -23,6 +33,10 @@
   overflow-y: auto;
 }
 
+.welcomeIcon {
+  color: var(--mantine-color-dimmed);
+}
+
 .log {
   position: relative;
   flex: 1;
@@ -31,7 +45,7 @@
 
 .viewport {
   height: 100%;
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
   overflow-y: auto;
 }
 
@@ -45,7 +59,7 @@
 .question {
   align-self: flex-end;
   max-width: 85%;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: 6px var(--mantine-spacing-sm);
   background-color: var(--mantine-color-gray-light);
   border-radius: var(--mantine-radius-lg);
   white-space: pre-wrap;
@@ -56,12 +70,39 @@
   overflow-wrap: anywhere;
 }
 
-.composer {
-  border-top: 1px solid var(--mantine-color-default-border);
+// Icons have room around them: pulled back, the first one stands under the text
+.actions {
+  margin-left: -4px;
 }
 
-// Beside the last line of a long question
-.send {
+.composer {
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+
+// One frame around the text and its button, which stays beside the last line of a long question
+.field {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
   align-items: flex-end;
-  padding-bottom: 4px;
+  width: 100%;
+  max-width: 50rem;
+  margin-inline: auto;
+  padding: 5px 5px 5px var(--mantine-spacing-sm);
+  background-color: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+
+  &:focus-within {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.input {
+  flex: 1;
+}
+
+.text {
+  min-height: 0;
+  padding-block: 4px;
+  line-height: 20px;
 }
