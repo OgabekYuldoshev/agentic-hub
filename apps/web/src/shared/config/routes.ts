@@ -7,7 +7,10 @@ export const ROUTES = {
   ai: "/admin/ai",
   agents: "/admin/agents",
   knowledge: "/admin/knowledge",
-  tools: "/admin/tools"
+  tools: "/admin/tools",
+  integrations: "/admin/integrations",
+  /** Open to all: developers of other systems have no account here */
+  apiDocs: "/docs"
 } as const;
 
 /** The login page that comes back to `returnTo` afterwards. */
@@ -34,6 +37,9 @@ export const knowledgeBasePath = (id: string) => `${ROUTES.knowledge}/${id}`;
 
 /** A connected system: its tools. */
 export const toolServerPath = (id: string) => `${ROUTES.tools}/${id}`;
+
+/** A system that asks agents through the API. */
+export const integrationPath = (id: string) => `${ROUTES.integrations}/${id}`;
 
 /** A document of a knowledge base: its text. */
 export const knowledgeDocumentPath = (baseId: string, id: string) => `${knowledgeBasePath(baseId)}/documents/${id}`;

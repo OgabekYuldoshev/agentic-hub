@@ -6,10 +6,11 @@ import type {
   agentListSchema,
   agentTrySchema,
   agentUpdateSchema,
+  conversationSchema,
   Page
 } from "@adliya/contracts";
 import { AGENT_OUTPUT_TOKENS } from "@adliya/contracts";
-import { type Database, schema, type Transaction } from "@adliya/db";
+import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
 import { and, asc, desc, eq, getTableColumns, gt, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -18,14 +19,24 @@ import { diff, recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { containsPattern, orderBy } from "../../core/list.ts";
 import type { AiModelsService, ResolvedModel } from "../ai/ai-models.service.ts";
-import { streamAnswer } from "../ai/stream-answer.ts";
+import { type Question, streamAnswer } from "../ai/stream-answer.ts";
 import { answerFromPassages } from "../knowledge/grounded-answer.ts";
 import type { Search } from "../knowledge/search.ts";
 import { attachTools, checkTools, limitColumns } from "../tools/agent-tools.ts";
-import type { Toolbox, ToolRunner } from "../tools/toolbox.ts";
+import type { Toolbox, ToolCaller, ToolRunner } from "../tools/toolbox.ts";
 
-const { agentInstructions, agentKnowledgeBases, agents, agentTools, aiProviders, knowledgeBases, tools, toolServers } =
-  schema;
+const {
+  agentInstructions,
+  agentKnowledgeBases,
+  agents,
+  agentTools,
+  aiProviders,
+  integrationAgents,
+  integrations,
+  knowledgeBases,
+  tools,
+  toolServers
+} = schema;
 const aiModelsTable = schema.aiModels;
 
 const HISTORY_SIZE = 100;
@@ -184,8 +195,7 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
     return { agent, entity: { type: "Agent" as const, id, label: agent.name } };
   }
 
-  /** Saves where the agent looks. The bases are locked, so that none becomes internal in between. */
-  const attachedBases = async (tx: Transaction, id: string) =>
+  const attachedBases = async (tx: Executor, id: string) =>
     (
       await tx
         .select({ id: agentKnowledgeBases.knowledgeBaseId })
@@ -193,11 +203,12 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
         .where(eq(agentKnowledgeBases.agentId, id))
     ).map((base) => base.id);
 
-  const attachedTools = async (tx: Transaction, id: string) =>
+  const attachedTools = async (tx: Executor, id: string) =>
     (await tx.select({ id: agentTools.toolId }).from(agentTools).where(eq(agentTools.agentId, id))).map(
       (tool) => tool.id
     );
 
+  /** Saves where the agent looks. The bases are locked, so that none becomes internal in between. */
   async function attachKnowledge(tx: Transaction, actor: Actor, id: string, ids: string[], internalOnly: boolean) {
     const change = diff(await attachedBases(tx, id), ids);
     // Through an agent one reads what is in a base
@@ -234,6 +245,18 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
       .where(inArray(tools.id, ids));
     checkTools(ids, found, { internalOnly });
     return toolRunner.open(ids, profile.contextWindow);
+  }
+
+  /** Searches first, when there is where, then answers. */
+  async function answerFrom(
+    { model, profile }: ResolvedModel,
+    question: Question,
+    baseIds: string[],
+    signal: AbortSignal | undefined
+  ): Promise<AsyncIterable<AiTryEvent>> {
+    if (baseIds.length === 0) return streamAnswer(model, question, signal);
+    const passages = await search(baseIds, question, signal);
+    return answerFromPassages({ model, contextWindow: profile.contextWindow }, question, passages, signal);
   }
 
   return {
@@ -365,12 +388,13 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
       { modelId, internalOnly, knowledgeBaseIds, toolIds: chosenTools, ...typed }: z.output<typeof agentTrySchema>,
       signal: AbortSignal | undefined
     ): Promise<AsyncIterable<AiTryEvent>> {
-      const { model, profile, isExternal } = await aiModels.resolve(modelId);
+      const resolved = await aiModels.resolve(modelId);
+      const { profile, isExternal } = resolved;
       if (internalOnly && isExternal) throw new AppError("AGENT_INTERNAL_ONLY", { field: "modelId" });
       const toolIds = [...new Set(chosenTools)];
       const question = { ...typed, toolbox: await openTools(actor, toolIds, { internalOnly, profile }) };
       const baseIds = [...new Set(knowledgeBaseIds)];
-      if (baseIds.length === 0) return streamAnswer(model, question, signal);
+      if (baseIds.length === 0) return answerFrom(resolved, question, [], signal);
 
       requireHolds(actor, ["KNOWLEDGE_READ"]);
       const bases = await db
@@ -378,13 +402,50 @@ export function createAgentsService({ db, aiModels, search, toolRunner }: Depend
         .from(knowledgeBases)
         .where(inArray(knowledgeBases.id, baseIds));
       checkKnowledge(baseIds, bases, internalOnly);
-      const passages = await search(baseIds, question, signal);
-      return answerFromPassages({ model, contextWindow: profile.contextWindow }, question, passages, signal);
+      return answerFrom(resolved, question, baseIds, signal);
+    },
+
+    /**
+     * A ready agent answers as it is saved, for an integration: whoever attached its bases and tools had the right to
+     * them, and saving keeps them inside the network. Tools closed since then are left out.
+     */
+    async answer(
+      id: string,
+      conversation: z.output<typeof conversationSchema>,
+      caller: ToolCaller,
+      signal: AbortSignal | undefined
+    ): Promise<AsyncIterable<AiTryEvent>> {
+      const [agent] = await db
+        .select()
+        .from(agents)
+        .where(and(eq(agents.id, id), eq(agents.status, "ACTIVE"), gt(agents.version, 0)));
+      if (!agent) throw new AppError("AGENT_NOT_FOUND");
+      const [resolved, baseIds, toolIds] = await Promise.all([
+        aiModels.resolve(agent.modelId),
+        attachedBases(db, id),
+        attachedTools(db, id)
+      ]);
+      if (agent.internalOnly && resolved.isExternal) throw new AppError("AGENT_INTERNAL_ONLY");
+      const toolbox =
+        toolIds.length > 0 && resolved.profile.supportsTools
+          ? await toolRunner.open(toolIds, resolved.profile.contextWindow, caller)
+          : undefined;
+      const { instructions, maxOutputTokens } = agent;
+      // Told of tools it does not have, a model would only promise to use them
+      const usable = toolbox && toolbox.labels.size > 0 ? toolbox : undefined;
+      return answerFrom(resolved, { ...conversation, instructions, maxOutputTokens, toolbox: usable }, baseIds, signal);
     },
 
     async remove(actor: Actor, id: string): Promise<void> {
       await db.transaction(async (tx) => {
         const { agent, entity } = await lockAgent(tx, id);
+        const users = await tx
+          .select({ name: integrations.name })
+          .from(integrationAgents)
+          .innerJoin(integrations, eq(integrations.id, integrationAgents.integrationId))
+          .where(eq(integrationAgents.agentId, id))
+          .orderBy(asc(integrations.name));
+        if (users.length > 0) throw new AppError("AGENT_IN_USE", { detail: users.map(({ name }) => name).join(", ") });
         await tx.delete(agents).where(eq(agents.id, id));
         // The text goes with the agent, so the record keeps the last one
         await recordAudit(tx, actor, {

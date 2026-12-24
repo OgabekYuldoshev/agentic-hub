@@ -36,7 +36,12 @@ type AuditAction =
   | "TOOL_SERVER_SYNCED"
   | "TOOL_CREATED"
   | "TOOL_UPDATED"
-  | "TOOL_DELETED";
+  | "TOOL_DELETED"
+  | "INTEGRATION_CREATED"
+  | "INTEGRATION_UPDATED"
+  | "INTEGRATION_DELETED"
+  | "INTEGRATION_KEY_CREATED"
+  | "INTEGRATION_KEY_DELETED";
 
 interface AuditEntry {
   action: AuditAction;
@@ -50,7 +55,8 @@ interface AuditEntry {
       | "KnowledgeBase"
       | "KnowledgeDocument"
       | "ToolServer"
-      | "Tool";
+      | "Tool"
+      | "Integration";
     id: string;
     label: string;
   };

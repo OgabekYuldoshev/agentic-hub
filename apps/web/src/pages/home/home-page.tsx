@@ -1,6 +1,15 @@
 import { Link } from "react-router";
 import { Card, Group, SimpleGrid, Stack, Text, ThemeIcon } from "@mantine/core";
-import { BooksIcon, CpuIcon, RobotIcon, ShieldCheckIcon, UserIcon, UsersIcon, WrenchIcon } from "@phosphor-icons/react";
+import {
+  BooksIcon,
+  CpuIcon,
+  PlugsConnectedIcon,
+  RobotIcon,
+  ShieldCheckIcon,
+  UserIcon,
+  UsersIcon,
+  WrenchIcon
+} from "@phosphor-icons/react";
 
 import { useCan, useSessionUser } from "@/entities/session";
 
@@ -50,6 +59,13 @@ const SECTIONS = [
     title: "AI modellar",
     text: "Lokal va bulutdagi modellarni ulash, sinash",
     permission: "AI_MODEL_READ"
+  },
+  {
+    to: ROUTES.integrations,
+    icon: PlugsConnectedIcon,
+    title: "Integratsiyalar",
+    text: "API orqali agentlardan foydalanadigan tizimlar",
+    permission: "INTEGRATION_READ"
   },
   { to: ROUTES.profile, icon: UserIcon, title: "Profil", text: "Shaxsiy ma'lumotlar va parol", permission: null }
 ] as const;

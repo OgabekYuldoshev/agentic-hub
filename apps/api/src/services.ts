@@ -9,6 +9,8 @@ import { type AgentsService, createAgentsService } from "./modules/agents/agents
 import { type AiModelsService, createAiModelsService } from "./modules/ai/ai-models.service.ts";
 import { type AiProvidersService, createAiProvidersService } from "./modules/ai/ai-providers.service.ts";
 import { createFilesService, type FilesService } from "./modules/files/files.service.ts";
+import { createGateway, type Gateway } from "./modules/integrations/gateway.ts";
+import { createIntegrationsService, type IntegrationsService } from "./modules/integrations/integrations.service.ts";
 import { createIndexer, type Indexer } from "./modules/knowledge/indexer.ts";
 import { createKnowledgeService, type KnowledgeService } from "./modules/knowledge/knowledge.service.ts";
 import { createKnowledgeModel, type KnowledgeModel } from "./modules/knowledge/knowledge-model.ts";
@@ -31,6 +33,9 @@ export interface Services {
   knowledgeModel: KnowledgeModel;
   tools: ToolsService;
   toolRunner: ToolRunner;
+  integrations: IntegrationsService;
+  /** For the public API only */
+  gateway: Gateway;
   /** Works in the background from `start()` to `stop()` */
   knowledgeIndexer: Indexer;
 }
@@ -64,6 +69,8 @@ export function createServices({ db, storage, vectors, env, logger }: Dependenci
     knowledgeModel,
     tools: createToolsService(db, secrets),
     toolRunner,
+    integrations: createIntegrationsService(db),
+    gateway: createGateway(db),
     knowledgeIndexer
   };
 }

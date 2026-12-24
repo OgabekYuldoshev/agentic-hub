@@ -22,6 +22,8 @@ export const toolServers = pgTable(
     authHeader: text(),
     /** Sealed by the API (see secret-box.ts), never sent to a client */
     secretSealed: text(),
+    /** Told whose question it is through this header; null: the system answers all alike */
+    userHeader: text(),
     /** What agents send there leaves the ministry's network */
     isExternal: boolean().notNull(),
     /** What it answers may not leave the network either */
@@ -50,6 +52,11 @@ export const tools = pgTable(
     /** REST only: how the arguments become a request */
     request: jsonb().$type<ToolRequest>(),
     access: toolAccess().notNull(),
+    /**
+     * What it answers belongs to the owner of the key or to the named user. Closed to integrations until somebody says
+     * otherwise, unless they name the user and the system takes the name
+     */
+    isPersonal: boolean().notNull().default(true),
     /** MCP only: what the server itself says of it */
     declaredReadOnly: boolean().notNull().default(false),
     /** MCP only: the server does not list it any more, but agents still have it */

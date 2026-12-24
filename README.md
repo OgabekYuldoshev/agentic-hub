@@ -1,6 +1,6 @@
 # Adliya Agents
 
-Adliya tizimlari uchun AI agentlar platformasi. Hozircha tayyor: kirish (elektron pochta/parol, cookie sessiya), foydalanuvchilar, rollar va ruxsatlar (RBAC), AI modellarni ulash va sinash.
+Adliya tizimlari uchun AI agentlar platformasi. Hozircha tayyor: kirish (elektron pochta/parol, cookie sessiya), foydalanuvchilar, rollar va ruxsatlar (RBAC), AI modellar, agentlar, bilim bazalari, toollar va boshqa tizimlar uchun API.
 
 ## Ishga tushirish
 
@@ -94,14 +94,26 @@ Agentlar javob berishda murojaat qiladigan tizimlar, `/admin/tools` da. Kod `mod
 - REST tizimda bir nechta domen bo'lishi mumkin. Tool va kalit faqat shu domenlarga murojaat qiladi. Yangi domen qo'shilsa, kalit qayta so'raladi. Domenning kaliti yoki ichki/tashqi belgisi boshqacha bo'lsa, uni alohida tizim qiling.
 - Har bir tool "O'qiydi" yoki "O'zgartiradi" deb belgilanadi. Agentlar faqat birinchisini ishlatadi. MCP tooli server `readOnlyHint` bergan bo'lsagina ochiq keladi, qolganini administrator ochadi. Server keyin bu belgini qaytarib olsa, tool yopiladi. REST'da buni so'rov turi aytadi: `GET` o'qiydi, `PUT`, `PATCH`, `DELETE` o'zgartiradi, `POST` uchun formada belgilanadi.
 - "Faqat ichki" tizim toollari faqat `internalOnly` agentga ulanadi, bunday agentga esa tashqi tizim ulanmaydi. Buni ikkala tomondan ham buzib bo'lmaydi.
-- Kalit AI ulanishlardagi kabi shifrlanadi, manzil o'zgarsa qayta so'raladi, redirect'lar rad etiladi. Kalit umumiy: tizim savol bergan xodimni bilmaydi, shuning uchun unga faqat kerakli o'qish huquqini bering.
+- Kalit AI ulanishlardagi kabi shifrlanadi, manzil o'zgarsa qayta so'raladi, redirect'lar rad etiladi. Kalit umumiy, shuning uchun unga faqat kerakli o'qish huquqini bering.
+- Har bir tool "Shaxsiy" (javobi kalit egasiga yoki foydalanuvchiga tegishli) yoki "Umumiy" (hamma uchun bir xil) bo'ladi, standart holat: shaxsiy. Shaxsiy tool API orqali faqat integratsiya foydalanuvchini aytsa va tizimda "Foydalanuvchi sarlavhasi" to'ldirilgan bo'lsa ochiladi. Kalitsiz tizim toollariga bu cheklov tegishli emas. "Sinash" da administrator kalit egasining ma'lumotini ko'radi.
 - Bitta javobda model ko'pi bilan 7 marta tool chaqiradi, so'ng javob yozadi (`stream-answer.ts`). Uzun natija qisqartiriladi (`toolbox.ts`). Xatolik modelga matn bo'lib qaytadi.
 - Tool uchun modelda "Tool" belgisi bo'lishi kerak. Agentga tool ulash uchun `TOOL_READ`, tizimlarni boshqarish va qo'lda sinash uchun `TOOL_MANAGE` kerak.
 - Testlardagi `fake-systems.ts` rasmiy MCP SDK'da yozilgan server va REST API beradi.
 
+## Integratsiyalar
+
+Boshqa tizimlar agentlardan `/api/v1` orqali foydalanadi, boshqaruv `/admin/integrations` da. Kod `modules/integrations` da. Dasturchilar uchun hujjat `/docs` da, OpenAPI tavsifi `/api/v1/openapi.json` da: ikkalasi ham kirishsiz ochiq.
+
+- Har bir tizimga bitta integratsiya va 5 tagacha kalit. Kalit bir marta ko'rsatiladi, bazada faqat SHA-256 xeshi turadi. Almashtirish: yangisini yaratish, tizimda almashtirish, eskisini o'chirish.
+- Tizim faqat o'ziga biriktirilgan, holati "Faol" va ko'rsatmasi yozilgan agentdan so'raydi. Biriktirish uchun `INTEGRATION_MANAGE` va `AGENT_READ` kerak. Integratsiyaga biriktirilgan agent o'chirilmaydi.
+- Suhbat saqlanmaydi: tarixni chaqiruvchi tizim yuboradi. `agent_requests` da faqat agent, natija, token, vaqt va xatolik yoziladi. Ichki xatolik matnini faqat administrator ko'radi, chaqiruvchi `AGENT_UNAVAILABLE` oladi.
+- Limitlar bazada hisoblanadi, shuning uchun bir nechta API nusxasida ham to'g'ri ishlaydi. Token javob oxirida ma'lum bo'ladi: boshlangan javoblar kunlik limitdan biroz oshishi mumkin.
+- Foydalanuvchi nomidan so'rash (`user.id`) integratsiyada alohida yoqiladi. ID toolga sarlavha bo'lib boradi, uni tekshirish ma'lumot beradigan tizimning ishi.
+- Ochiq API maydonlari, hodisalari va xato kodlari `contracts/src/integrations.ts` da. Ularga faqat qo'shiladi, nomi o'zgartirilmaydi va o'chirilmaydi. Hujjatdagi namunalar `web/src/pages/api-docs/config/samples.ts` da.
+
 ## Production eslatmalari
 
-- Proxy `/api/trpc` javoblarini buferlamasin (nginx: `proxy_buffering off`), aks holda model javobi oqim bilan chiqmaydi.
+- Proxy `/api/trpc` va `/api/v1` javoblarini buferlamasin (nginx: `proxy_buffering off`), aks holda model javobi oqim bilan chiqmaydi.
 - Web va API bitta origin'da bo'lishi kerak (`/api` ni proxy qiling); `WEB_ORIGIN` shu manzil.
 - `TRUST_PROXY=true` faqat `X-Real-IP` ni o'zi yozadigan proxy ortida.
 - Login urinishlari hisobi xotirada saqlanadi: bir nechta API nusxasi uchun umumiy saqlash joyi kerak.

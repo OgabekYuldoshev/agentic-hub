@@ -61,6 +61,9 @@ export const useUpdateTool = () =>
 export const useSetToolAccess = () =>
   useMutation(trpc.tools.setAccess.mutationOptions(useSaved("O'zgarishlar saqlandi")));
 
+export const useSetToolPersonal = () =>
+  useMutation(trpc.tools.setPersonal.mutationOptions(useSaved("O'zgarishlar saqlandi")));
+
 export const useDeleteTool = () => useMutation(trpc.tools.remove.mutationOptions(useSaved("Tool o'chirildi")));
 
 export const useRunTool = () => useMutation(trpc.tools.run.mutationOptions(inForm));

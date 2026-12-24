@@ -1,0 +1,11 @@
+.nav {
+  // Mantine "sm"
+  @media (min-width: 48em) {
+    position: sticky;
+    top: var(--mantine-spacing-lg);
+  }
+}
+
+.section {
+  scroll-margin-top: var(--mantine-spacing-lg);
+}

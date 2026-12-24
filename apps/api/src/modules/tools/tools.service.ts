@@ -6,6 +6,7 @@ import type {
   ToolServerKind,
   toolAccessSchema,
   toolCreateSchema,
+  toolPersonalSchema,
   toolServerCreateSchema,
   toolServerUpdateSchema,
   toolUpdateSchema
@@ -36,6 +37,8 @@ export interface ToolView {
   /** Null for the tools of an MCP server */
   request: ToolRequest | null;
   access: ToolAccess;
+  /** Closed to integrations that do not name the user */
+  isPersonal: boolean;
   isMissing: boolean;
   /** Who may call it */
   agents: { id: string; name: string }[];
@@ -48,6 +51,7 @@ export interface ToolServerView {
   baseUrls: string[];
   authKind: ToolAuthKind;
   authHeader: string | null;
+  userHeader: string | null;
   /** The key itself never leaves the server */
   hasSecret: boolean;
   isExternal: boolean;
@@ -93,6 +97,11 @@ const definitionOf = (tool: McpTool) => ({
 /** Of a REST API only the domains matter: its tools hold whole addresses. */
 const addressesOf = (kind: ToolServerKind, urls: string[]) =>
   kind === "mcp" ? urls : [...new Set(urls.map((url) => new URL(url).origin))];
+
+const headersOf = (authKind: ToolAuthKind, authHeader: string, userHeader: string) => ({
+  authHeader: authKind === "header" ? authHeader : null,
+  userHeader: userHeader || null
+});
 
 function requireKnownAddress(server: ServerRow, { url }: ToolRequest): void {
   const { origin } = new URL(url);
@@ -200,11 +209,11 @@ export function createToolsService(db: Database, secrets: SecretBox) {
 
     async createServer(
       actor: Actor,
-      { secret, authHeader, ...details }: z.output<typeof toolServerCreateSchema>
+      { secret, authHeader, userHeader, ...details }: z.output<typeof toolServerCreateSchema>
     ): Promise<ToolServerView> {
       const id = randomUUID();
       const baseUrls = addressesOf(details.kind, details.baseUrls);
-      const values = { ...details, baseUrls, authHeader: details.authKind === "header" ? authHeader : null };
+      const values = { ...details, baseUrls, ...headersOf(details.authKind, authHeader, userHeader) };
       await db
         .transaction(async (tx) => {
           await tx.insert(toolServers).values({
@@ -224,7 +233,7 @@ export function createToolsService(db: Database, secrets: SecretBox) {
 
     async updateServer(
       actor: Actor,
-      { id, secret, authHeader, ...details }: z.output<typeof toolServerUpdateSchema>
+      { id, secret, authHeader, userHeader, ...details }: z.output<typeof toolServerUpdateSchema>
     ): Promise<ToolServerView> {
       await db
         .transaction(async (tx) => {
@@ -232,7 +241,7 @@ export function createToolsService(db: Database, secrets: SecretBox) {
           if (server.kind === "mcp" && details.baseUrls.length > 1)
             throw new AppError("TOOL_SERVER_WRONG_KIND", { field: "baseUrls" });
           const baseUrls = addressesOf(server.kind, details.baseUrls);
-          const values = { ...details, baseUrls, authHeader: details.authKind === "header" ? authHeader : null };
+          const values = { ...details, baseUrls, ...headersOf(details.authKind, authHeader, userHeader) };
           const secretSealed = nextSecret(server, { ...values, secret });
           if (server.kind === "rest") await requireAddressesKept(tx, id, baseUrls);
           await checkUsers(tx, id, details);
@@ -421,6 +430,23 @@ export function createToolsService(db: Database, secrets: SecretBox) {
             action: "TOOL_UPDATED",
             entity: { type: "Tool", id, label: title },
             details: { access }
+          });
+      });
+    },
+
+    /** Whose data a tool returns: it decides what integrations may get. */
+    async setPersonal(actor: Actor, { ids, isPersonal }: z.output<typeof toolPersonalSchema>): Promise<void> {
+      await db.transaction(async (tx) => {
+        const changed = await tx
+          .update(tools)
+          .set({ isPersonal })
+          .where(and(inArray(tools.id, ids), ne(tools.isPersonal, isPersonal)))
+          .returning({ id: tools.id, title: tools.title });
+        for (const { id, title } of changed)
+          await recordAudit(tx, actor, {
+            action: "TOOL_UPDATED",
+            entity: { type: "Tool", id, label: title },
+            details: { isPersonal }
           });
       });
     },

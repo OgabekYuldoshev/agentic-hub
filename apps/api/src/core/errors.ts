@@ -1,4 +1,4 @@
-import { type AppErrorCode, KNOWLEDGE_FILE_TYPES } from "@adliya/contracts";
+import { type AppErrorCode, INTEGRATION_KEYS_MAX, KNOWLEDGE_FILE_TYPES } from "@adliya/contracts";
 import { TRPCError } from "@trpc/server";
 
 type TrpcCode = TRPCError["code"];
@@ -72,7 +72,15 @@ const ERRORS = {
   TOOL_NEEDS_INTERNAL_AGENT: ["CONFLICT", "Bu tizim toollari faqat ichki modelda ishlaydigan agentga ulanadi"],
   TOOL_OUTSIDE_NETWORK: ["CONFLICT", "Faqat ichki agentga tashqi tizim toollari ulanmaydi"],
   AI_MODEL_WITHOUT_TOOLS: ["CONFLICT", "Agentning modeli tool chaqira olmaydi, boshqa model tanlang"],
-  AI_MODEL_TOOLS_IN_USE: ["CONFLICT", "Bu modeldagi agentlarga toollar ulangan"]
+  AI_MODEL_TOOLS_IN_USE: ["CONFLICT", "Bu modeldagi agentlarga toollar ulangan"],
+  AGENT_IN_USE: ["CONFLICT", "Agentdan integratsiyalar foydalanyapti, avval uni ulardan uzing"],
+  INTEGRATION_NOT_FOUND: ["NOT_FOUND", "Integratsiya topilmadi"],
+  INTEGRATION_NAME_TAKEN: ["CONFLICT", "Bu nomli integratsiya mavjud"],
+  INTEGRATION_TOO_MANY_KEYS: [
+    "CONFLICT",
+    `Ko'pi bilan ${INTEGRATION_KEYS_MAX} ta kalit bo'ladi, avval eskisini o'chiring`
+  ],
+  INTEGRATION_KEY_NOT_FOUND: ["NOT_FOUND", "Kalit topilmadi"]
 } as const satisfies Record<AppErrorCode, readonly [TrpcCode, string]>;
 
 /** An expected failure with a code clients can branch on. `field` puts the message on that form input. */

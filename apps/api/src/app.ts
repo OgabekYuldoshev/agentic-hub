@@ -15,6 +15,7 @@ import { loadActor } from "./modules/auth/actor-loader.ts";
 import { createAuth } from "./modules/auth/auth.ts";
 import { createAuthRoutes } from "./modules/auth/sign-in.route.ts";
 import { createDownloadRoutes } from "./modules/files/download.route.ts";
+import { createPublicRoutes } from "./modules/integrations/public.route.ts";
 import type { Services } from "./services.ts";
 import { appRouter } from "./trpc/router.ts";
 
@@ -53,6 +54,8 @@ export function createApp({ db, services, env, logger }: Dependencies): Hono {
   });
 
   app.route("/api/auth", createAuthRoutes(auth, { trustProxy: env.TRUST_PROXY }));
+
+  app.route("/api/v1", createPublicRoutes({ gateway: services.gateway, agents: services.agents, logger }));
 
   app.route(
     "/api",

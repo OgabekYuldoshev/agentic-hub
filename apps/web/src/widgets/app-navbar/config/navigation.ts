@@ -4,6 +4,7 @@ import {
   CpuIcon,
   HouseIcon,
   type Icon,
+  PlugsConnectedIcon,
   RobotIcon,
   ShieldCheckIcon,
   UsersIcon,
@@ -40,7 +41,8 @@ export const NAVIGATION: NavigationGroup[] = [
     label: "Boshqaruv",
     items: [
       { label: "Foydalanuvchilar", to: ROUTES.users, icon: UsersIcon, permission: "USER_READ" },
-      { label: "Rollar", to: ROUTES.roles, icon: ShieldCheckIcon, permission: "ROLE_READ" }
+      { label: "Rollar", to: ROUTES.roles, icon: ShieldCheckIcon, permission: "ROLE_READ" },
+      { label: "Integratsiyalar", to: ROUTES.integrations, icon: PlugsConnectedIcon, permission: "INTEGRATION_READ" }
     ]
   }
 ];

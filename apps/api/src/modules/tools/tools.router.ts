@@ -2,6 +2,7 @@ import {
   idSchema,
   toolAccessSchema,
   toolCreateSchema,
+  toolPersonalSchema,
   toolRunSchema,
   toolServerCreateSchema,
   toolServerUpdateSchema,
@@ -47,6 +48,9 @@ export const toolsRouter = router({
   setAccess: permitted("TOOL_MANAGE")
     .input(toolAccessSchema)
     .mutation(({ ctx, input }) => ctx.services.tools.setAccess(ctx.actor, input)),
+  setPersonal: permitted("TOOL_MANAGE")
+    .input(toolPersonalSchema)
+    .mutation(({ ctx, input }) => ctx.services.tools.setPersonal(ctx.actor, input)),
   remove: permitted("TOOL_MANAGE")
     .input(byId)
     .mutation(({ ctx, input }) => ctx.services.tools.removeTool(ctx.actor, input.id)),

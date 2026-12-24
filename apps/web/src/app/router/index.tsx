@@ -5,6 +5,7 @@ import { ErrorPage } from "@/pages/error";
 import { onSessionLost } from "@/shared/api";
 import {
   agentPath,
+  integrationPath,
   knowledgeBasePath,
   knowledgeDocumentPath,
   loginPath,
@@ -89,6 +90,16 @@ export const router = createBrowserRouter([
                 lazy: async () => ({ Component: (await import("@/pages/admin-tools")).ToolServerPage })
               },
               {
+                path: ROUTES.integrations,
+                loader: requirePermission("INTEGRATION_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-integrations")).IntegrationsPage })
+              },
+              {
+                path: integrationPath(":id"),
+                loader: requirePermission("INTEGRATION_READ"),
+                lazy: async () => ({ Component: (await import("@/pages/admin-integrations")).IntegrationPage })
+              },
+              {
                 path: "*",
                 loader: () => {
                   throw new Response(null, { status: 404 });
@@ -98,6 +109,7 @@ export const router = createBrowserRouter([
           }
         ]
       },
+      { path: ROUTES.apiDocs, lazy: async () => ({ Component: (await import("@/pages/api-docs")).ApiDocsPage }) },
       {
         loader: requireGuest,
         element: <AuthLayout />,

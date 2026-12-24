@@ -13,15 +13,20 @@ export interface ServerAccess {
   headers: Record<string, string>;
 }
 
-export function accessOf(secrets: SecretBox, server: ServerRow): ServerAccess {
-  const { id, baseUrls, authKind, authHeader, secretSealed } = server;
-  if (authKind === "none") return { id, baseUrls, headers: {} };
+/** `userId`: whose question it is, when an integration has named the user. */
+export function accessOf(secrets: SecretBox, server: ServerRow, userId?: string | null): ServerAccess {
+  const { id, baseUrls, authKind, authHeader, secretSealed, userHeader } = server;
+  const user: Record<string, string> = userHeader && userId ? { [userHeader]: userId } : {};
+  if (authKind === "none") return { id, baseUrls, headers: user };
   const secret = secretSealed && secrets.open(secretSealed, id);
   if (!secret) throw new AppError("TOOL_SECRET_UNREADABLE");
   return {
     id,
     baseUrls,
-    headers: authKind === "bearer" ? { authorization: `Bearer ${secret}` } : { [authHeader ?? "x-api-key"]: secret }
+    headers: {
+      ...user,
+      ...(authKind === "bearer" ? { authorization: `Bearer ${secret}` } : { [authHeader ?? "x-api-key"]: secret })
+    }
   };
 }
 

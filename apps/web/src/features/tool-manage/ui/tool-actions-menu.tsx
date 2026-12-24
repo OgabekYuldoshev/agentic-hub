@@ -5,17 +5,20 @@ import {
   EyeIcon,
   PencilSimpleIcon,
   PencilSimpleSlashIcon,
-  TrashIcon
+  TrashIcon,
+  UserIcon,
+  UsersIcon
 } from "@phosphor-icons/react";
 
 import type { Tool } from "@/entities/tool";
 
-import { useDeleteTool, useSetToolAccess } from "../model/tool-mutations.ts";
+import { useDeleteTool, useSetToolAccess, useSetToolPersonal } from "../model/tool-mutations.ts";
 
 /** A tool of a REST API is edited whole; of an MCP server's only the mark is ours. */
 export function ToolActionsMenu({ tool, onEdit }: { tool: Tool; onEdit: () => void }) {
   const { mutate: remove } = useDeleteTool();
   const { mutate: setAccess } = useSetToolAccess();
+  const { mutate: setPersonal } = useSetToolPersonal();
   const inUse = tool.agents.length > 0;
 
   const confirmDelete = () =>
@@ -35,6 +38,12 @@ export function ToolActionsMenu({ tool, onEdit }: { tool: Tool; onEdit: () => vo
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
+        <Menu.Item
+          leftSection={tool.isPersonal ? <UsersIcon /> : <UserIcon />}
+          onClick={() => setPersonal({ ids: [tool.id], isPersonal: !tool.isPersonal })}
+        >
+          {tool.isPersonal ? '"Umumiy" deb belgilash' : '"Shaxsiy" deb belgilash'}
+        </Menu.Item>
         {tool.request ? (
           <>
             <Menu.Item leftSection={<PencilSimpleIcon />} onClick={onEdit}>

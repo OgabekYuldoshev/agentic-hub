@@ -32,6 +32,7 @@ const vectors = createVectorStore(env);
 await checkVectorStore(vectors);
 const services = createServices({ db, storage, vectors, env, logger });
 services.knowledgeIndexer.start();
+await services.gateway.closeAbandoned();
 
 const server = serve({ fetch: createApp({ db, services, env, logger }).fetch, port: env.API_PORT }, ({ port }) =>
   logger.info(`API: http://localhost:${port}`)

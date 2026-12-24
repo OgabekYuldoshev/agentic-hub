@@ -32,6 +32,15 @@ export interface Toolbox {
   close: () => Promise<void>;
 }
 
+/** An integration asks: it may only get what is meant for anybody, or for the user it names. */
+export interface ToolCaller {
+  userId: string | null;
+}
+
+/** Without a key a system cannot know anybody, so its answers are nobody's own. */
+const isOpenTo = ({ userId }: ToolCaller, { tool, server }: ToolRow): boolean =>
+  !tool.isPersonal || server.authKind === "none" || (server.userHeader !== null && userId !== null);
+
 const inputSchema = z.record(z.string(), z.unknown());
 
 const limitFor = (contextWindow: number | null) =>
@@ -54,7 +63,7 @@ function callName(name: string, taken: ReadonlyMap<string, unknown>): string {
 
 export function createToolRunner(db: Database, secrets: SecretBox) {
   /** Runs tools; one connection to each MCP server serves all the calls. */
-  function createSession() {
+  function createSession(caller?: ToolCaller) {
     const clients = new Map<string, Promise<MCPClient>>();
 
     async function call({ tool, server }: ToolRow, input: unknown, signal: AbortSignal | undefined): Promise<string> {
@@ -62,7 +71,7 @@ export function createToolRunner(db: Database, secrets: SecretBox) {
       if (tool.access !== "READ") throw new AppError("TOOL_CHANGES_DATA");
       if (!server.isActive) throw new AppError("TOOL_SERVER_DISABLED");
       const values = inputSchema.parse(input ?? {});
-      const access = accessOf(secrets, server);
+      const access = accessOf(secrets, server, caller?.userId);
       if (server.kind === "rest") {
         if (!tool.request) throw new Error("A REST tool has no request");
         return callRestTool(access, tool.request, values, signal);
@@ -92,15 +101,19 @@ export function createToolRunner(db: Database, secrets: SecretBox) {
       .orderBy(asc(toolServers.name), asc(tools.name));
 
   return {
-    /** The usable ones of these tools, for a model. Whoever calls it checks the right to them. */
-    async open(ids: string[], contextWindow: number | null): Promise<Toolbox> {
-      const session = createSession();
+    /**
+     * The usable ones of these tools, for a model. Whoever calls it checks the right to them. Without a caller an
+     * administrator is trying the agent.
+     */
+    async open(ids: string[], contextWindow: number | null, caller?: ToolCaller): Promise<Toolbox> {
+      const session = createSession(caller);
       const max = limitFor(contextWindow);
       const labels = new Map<string, { title: string; serverName: string }>();
       const set: ToolSet = {};
       for (const row of await select(ids)) {
         const { tool, server } = row;
         if (tool.access !== "READ" || tool.isMissing || !server.isActive) continue;
+        if (caller && !isOpenTo(caller, row)) continue;
         const name = callName(tool.name, labels);
         labels.set(name, { title: tool.title, serverName: server.name });
         set[name] = dynamicTool({

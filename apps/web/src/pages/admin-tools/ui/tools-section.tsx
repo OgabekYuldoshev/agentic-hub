@@ -5,7 +5,7 @@ import { PlayIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { AgentLinks } from "@/features/agent-manage";
-import { ToolActionsMenu, ToolForm, ToolRunForm, useSetToolAccess } from "@/features/tool-manage";
+import { ToolActionsMenu, ToolForm, ToolRunForm, useSetToolAccess, useSetToolPersonal } from "@/features/tool-manage";
 
 import { type Tool, ToolAccessBadge, type ToolServer } from "@/entities/tool";
 
@@ -45,6 +45,24 @@ const COLUMNS: DataTableColumn<Tool>[] = [
   },
   { key: "access", header: "Ta'siri", width: 140, render: ({ access }) => <ToolAccessBadge access={access} /> },
   {
+    key: "personal",
+    header: (
+      <Tooltip
+        multiline
+        w={280}
+        label="Shaxsiy: javob kalit egasiga yoki foydalanuvchiga tegishli, API orqali yopiq. Umumiy: hamma uchun bir xil"
+      >
+        <span>Javobi</span>
+      </Tooltip>
+    ),
+    width: 110,
+    render: ({ isPersonal }) => (
+      <Badge variant="light" color={isPersonal ? "orange" : "gray"}>
+        {isPersonal ? "Shaxsiy" : "Umumiy"}
+      </Badge>
+    )
+  },
+  {
     key: "agents",
     header: "Agentlar",
     width: 220,
@@ -62,6 +80,7 @@ interface ToolsSectionProps {
 export function ToolsSection({ server, canManage, drawer: { drawer, id, open, close } }: ToolsSectionProps) {
   const { data, isPending, error } = useQuery(trpc.tools.list.queryOptions({ serverId: server.id }));
   const { mutate: setAccess, isPending: saving } = useSetToolAccess();
+  const { mutate: setPersonal, isPending: marking } = useSetToolPersonal();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const chosen = data?.find((tool) => tool.id === id);
@@ -70,8 +89,9 @@ export function ToolsSection({ server, canManage, drawer: { drawer, id, open, cl
     `${title} ${name} ${description}`.toLowerCase().includes(query)
   );
 
-  const mark = (access: ToolAccess) =>
-    setAccess({ ids: [...selected], access }, { onSuccess: () => setSelected(new Set()) });
+  const unselect = { onSuccess: () => setSelected(new Set<string>()) };
+  const mark = (access: ToolAccess) => setAccess({ ids: [...selected], access }, unselect);
+  const markPersonal = (isPersonal: boolean) => setPersonal({ ids: [...selected], isPersonal }, unselect);
 
   const columns: DataTableColumn<Tool>[] = canManage
     ? [
@@ -133,6 +153,24 @@ export function ToolsSection({ server, canManage, drawer: { drawer, id, open, cl
                       onClick={() => mark("WRITE")}
                     >
                       O'zgartiradi
+                    </Button>
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      color="gray"
+                      loading={marking}
+                      onClick={() => markPersonal(false)}
+                    >
+                      Umumiy
+                    </Button>
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      color="orange"
+                      loading={marking}
+                      onClick={() => markPersonal(true)}
+                    >
+                      Shaxsiy
                     </Button>
                   </Group>
                 )

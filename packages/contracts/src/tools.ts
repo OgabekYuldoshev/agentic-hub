@@ -51,6 +51,20 @@ const serverDetails = {
     .max(100, "Ko'pi bilan 100 ta belgi")
     .regex(/^[A-Za-z0-9-]*$/, "Faqat lotin harflari, raqam va chiziqcha")
     .refine((value) => !RESERVED_HEADER.test(value), "Bu sarlavhani ishlatib bo'lmaydi"),
+  /**
+   * Where the system is told whose question it is, when an integration names the user. Only for systems that then
+   * answer as they would to that user. Empty: the system cannot do it
+   */
+  userHeader: z
+    .string()
+    .trim()
+    .max(100, "Ko'pi bilan 100 ta belgi")
+    .regex(/^[A-Za-z0-9-]*$/, "Faqat lotin harflari, raqam va chiziqcha")
+    .refine(
+      (value) => !RESERVED_HEADER.test(value) && !/^authorization$/i.test(value),
+      "Bu sarlavhani ishlatib bo'lmaydi"
+    )
+    .default(""),
   /** Stands outside the ministry's network */
   isExternal: z.boolean(),
   /** What it answers may only reach agents that never leave the network */
@@ -61,13 +75,19 @@ const serverDetails = {
 interface ServerRules {
   authKind: ToolAuthKind;
   authHeader: string;
+  userHeader: string;
   isExternal: boolean;
   internalOnly: boolean;
 }
 
-function checkServer({ authKind, authHeader, isExternal, internalOnly }: ServerRules, ctx: z.RefinementCtx): void {
+function checkServer(
+  { authKind, authHeader, userHeader, isExternal, internalOnly }: ServerRules,
+  ctx: z.RefinementCtx
+): void {
   if (authKind === "header" && !authHeader)
     ctx.addIssue({ code: "custom", path: ["authHeader"], message: "Sarlavha nomini kiriting" });
+  if (authKind === "header" && userHeader && userHeader.toLowerCase() === authHeader.toLowerCase())
+    ctx.addIssue({ code: "custom", path: ["userHeader"], message: "Bu sarlavhada kalit yuboriladi" });
   // Internal agents call nothing outside, so nobody could use such a system
   if (isExternal && internalOnly)
     ctx.addIssue({ code: "custom", path: ["internalOnly"], message: "Tashqi tizimga bu cheklov qo'yilmaydi" });
@@ -186,6 +206,9 @@ export const toolCreateSchema = z.object({ serverId: idSchema, ...restTool }).su
 export const toolUpdateSchema = z.object({ id: idSchema, ...restTool }).superRefine(checkAccess);
 
 export const toolAccessSchema = z.object({ ids: z.array(idSchema).min(1).max(500), access: z.enum(TOOL_ACCESS) });
+
+/** Personal: the answer depends on whose key or name it is asked with. */
+export const toolPersonalSchema = z.object({ ids: z.array(idSchema).min(1).max(500), isPersonal: z.boolean() });
 
 export const toolRunSchema = z.object({ id: idSchema, input: z.record(z.string(), z.unknown()) });
 

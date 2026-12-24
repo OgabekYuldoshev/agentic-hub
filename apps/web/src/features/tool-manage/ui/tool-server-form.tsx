@@ -47,6 +47,7 @@ interface ServerValues {
   baseUrls: string[];
   authKind: ToolAuthKind;
   authHeader: string;
+  userHeader: string;
   secret: string;
   isExternal: boolean;
   internalOnly: boolean;
@@ -82,6 +83,7 @@ export function ToolServerForm({ server, onDone, onCreated }: ToolServerFormProp
       baseUrls: server?.baseUrls ?? [""],
       authKind: server?.authKind ?? "bearer",
       authHeader: server?.authHeader ?? "X-API-Key",
+      userHeader: server?.userHeader ?? "",
       secret: "",
       // Until the address says otherwise, the careful answer
       isExternal: server?.isExternal ?? true,
@@ -215,6 +217,14 @@ export function ToolServerForm({ server, onDone, onCreated }: ToolServerFormProp
           required={!hasSaved}
           autoComplete="off"
           {...form.getInputProps("secret")}
+        />
+      )}
+      {authKind !== "none" && (
+        <TextInput
+          label="Foydalanuvchi sarlavhasi"
+          description="Integratsiya savol kimniki ekanini aytsa, ID shu sarlavhada yuboriladi. Faqat tizim shu odamning huquqi bo'yicha javob bersa to'ldiring"
+          placeholder="X-User-Id"
+          {...form.getInputProps("userHeader")}
         />
       )}
       <Switch

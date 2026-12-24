@@ -1,0 +1,17 @@
+.root {
+  overflow: hidden;
+}
+
+.head {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.code {
+  margin: 0;
+  padding: var(--mantine-spacing-sm);
+  overflow-x: auto;
+  background: var(--mantine-color-default-hover);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.6;
+}
