@@ -1,4 +1,4 @@
-import type { ToolParamType, ToolRequest } from "@adliya/contracts";
+import { methodHasBody, type ToolParamType, type ToolRequest } from "@adliya/contracts";
 import { z } from "zod";
 
 import { AppError } from "../../core/errors.ts";
@@ -74,7 +74,7 @@ export async function callRestTool(
   // Saving a tool checks it as well, but this is where the key leaves
   if (!baseUrls.includes(new URL(url).origin)) throw new AppError("TOOL_ADDRESS_UNKNOWN");
   const query = new URLSearchParams(at("query").map(({ name, value }) => [name, String(value)])).toString();
-  const isPost = request.method === "POST";
+  const hasBody = methodHasBody(request.method);
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
 
   const response = await strictFetch(`${url}${query && `?${query}`}`, {
@@ -82,9 +82,9 @@ export async function callRestTool(
     headers: {
       accept: "application/json, text/*;q=0.9",
       ...headers,
-      ...(isPost && { "content-type": "application/json" })
+      ...(hasBody && { "content-type": "application/json" })
     },
-    body: isPost ? JSON.stringify(Object.fromEntries(at("body").map(({ name, value }) => [name, value]))) : undefined,
+    body: hasBody ? JSON.stringify(Object.fromEntries(at("body").map(({ name, value }) => [name, value]))) : undefined,
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout
   });
   const type = response.headers.get("content-type") ?? "";

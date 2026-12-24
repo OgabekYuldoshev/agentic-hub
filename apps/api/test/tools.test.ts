@@ -375,3 +375,39 @@ it("calls a REST API at its own domains only", async () => {
 
   await expect(makeServer({ baseUrls: both })).rejects.toThrow();
 });
+
+it("knows from the method whether a request changes anything", async () => {
+  const server = await makeServer({ kind: "rest" });
+  const create = (method: ToolRequest["method"], access: "READ" | "WRITE", place: "query" | "body" = "query") => {
+    serial += 1;
+    return admin.trpc.tools.create.mutate({
+      serverId: server.id,
+      name: `tool_${serial}`,
+      title: `${method} ${access}`,
+      description: "Does",
+      access,
+      request: {
+        method,
+        url: `${systems.origin}/api/x`,
+        params: [{ name: "text", place, type: "string", description: "Text", required: true }]
+      }
+    });
+  };
+  for (const method of ["PUT", "PATCH", "DELETE"] as const) {
+    await expect(create(method, "READ")).rejects.toThrow();
+    await create(method, "WRITE", method === "DELETE" ? "query" : "body");
+  }
+  await expect(create("GET", "WRITE")).rejects.toThrow();
+  await expect(create("DELETE", "WRITE", "body")).rejects.toThrow();
+  await create("POST", "READ", "body");
+  await create("POST", "WRITE", "body");
+
+  const saved = await toolsOf(server.id);
+  expect(saved).toHaveLength(5);
+  const remove = saved.find(({ title }) => title === "DELETE WRITE");
+  if (!remove) throw new Error("No tool");
+  // Neither run by hand nor opened past its method
+  await expectError(admin.trpc.tools.run.mutate({ id: remove.id, input: { text: "a" } }), "TOOL_CHANGES_DATA");
+  await expectError(admin.trpc.tools.setAccess.mutate({ ids: [remove.id], access: "READ" }), "TOOL_SERVER_WRONG_KIND");
+  expect(apiCalls()).toEqual([]);
+});

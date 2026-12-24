@@ -401,7 +401,7 @@ export function createToolsService(db: Database, secrets: SecretBox) {
         .catch(explainViolation);
     },
 
-    /** An administrator knows a tool better than its server does. */
+    /** For the tools of MCP servers: an administrator knows them better than the server does. */
     async setAccess(actor: Actor, { ids, access }: z.output<typeof toolAccessSchema>): Promise<void> {
       await db.transaction(async (tx) => {
         const changed = await tx
@@ -410,6 +410,8 @@ export function createToolsService(db: Database, secrets: SecretBox) {
           .where(and(inArray(tools.id, ids), ne(tools.access, access)))
           .orderBy(asc(tools.id))
           .for("update");
+        // Of a REST API's tool the request says it: `updateTool`
+        if (changed.some(({ request }) => request !== null)) throw new AppError("TOOL_SERVER_WRONG_KIND");
         const changedIds = changed.map(({ id }) => id);
         const users = access === "WRITE" ? await usersOf(tx, inArray(tools.id, changedIds)) : [];
         if (users.length > 0) throw new AppError("TOOL_IN_USE", { detail: namesOf(users) });

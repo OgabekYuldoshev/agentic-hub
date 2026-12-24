@@ -94,7 +94,16 @@ export const toolServerUpdateSchema = z
   })
   .superRefine(checkServer);
 
-export const TOOL_METHODS = ["GET", "POST"] as const;
+export const TOOL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+export type ToolMethod = (typeof TOOL_METHODS)[number];
+
+export const methodHasBody = (method: ToolMethod): boolean => method !== "GET" && method !== "DELETE";
+
+/** What a method says of its effect by itself; null for POST, which searches in some systems and changes in others. */
+export function accessOfMethod(method: ToolMethod): ToolAccess | null {
+  if (method === "POST") return null;
+  return method === "GET" ? "READ" : "WRITE";
+}
 export const TOOL_PARAM_PLACES = ["path", "query", "body"] as const;
 export const TOOL_PARAM_TYPES = ["string", "integer", "number", "boolean"] as const;
 export type ToolParamType = (typeof TOOL_PARAM_TYPES)[number];
@@ -142,7 +151,8 @@ export const toolRequestSchema = z
         issue(["params", index, "name"], "Nom takrorlangan");
       if (place === "path" && !placeholders.includes(name)) issue(["params", index, "name"], `Manzilda {${name}} yo'q`);
       if (place === "path" && !required) issue(["params", index, "required"], "Manzildagi parametr majburiy");
-      if (place === "body" && method === "GET") issue(["params", index, "place"], "GET so'rovida tana bo'lmaydi");
+      if (place === "body" && !methodHasBody(method))
+        issue(["params", index, "place"], `${method} so'rovida tana bo'lmaydi`);
     }
     const missing = placeholders.filter(
       (name) => !params.some((param) => param.place === "path" && param.name === name)
@@ -167,8 +177,14 @@ const restTool = {
   request: toolRequestSchema
 };
 
-export const toolCreateSchema = z.object({ serverId: idSchema, ...restTool });
-export const toolUpdateSchema = z.object({ id: idSchema, ...restTool });
+function checkAccess({ access, request }: { access: ToolAccess; request: ToolRequest }, ctx: z.RefinementCtx): void {
+  const expected = accessOfMethod(request.method);
+  if (expected !== null && access !== expected)
+    ctx.addIssue({ code: "custom", path: ["access"], message: `${request.method} so'roviga to'g'ri kelmaydi` });
+}
+
+export const toolCreateSchema = z.object({ serverId: idSchema, ...restTool }).superRefine(checkAccess);
+export const toolUpdateSchema = z.object({ id: idSchema, ...restTool }).superRefine(checkAccess);
 
 export const toolAccessSchema = z.object({ ids: z.array(idSchema).min(1).max(500), access: z.enum(TOOL_ACCESS) });
 

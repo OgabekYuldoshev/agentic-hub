@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: 6px;
 
-  &[data-post] {
+  &[data-body] {
     --columns: 7rem minmax(0, 1fr) 6.5rem 5.5rem 3.75rem 30px;
   }
 }
