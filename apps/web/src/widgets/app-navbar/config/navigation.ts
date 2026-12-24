@@ -19,12 +19,17 @@ export interface NavigationGroup {
 export const NAVIGATION: NavigationGroup[] = [
   { items: [{ label: "Bosh sahifa", to: ROUTES.home, icon: HouseIcon }] },
   {
+    label: "AI sozlamalari",
+    items: [
+      { label: "Agentlar", to: ROUTES.agents, icon: RobotIcon, permission: "AGENT_READ" },
+      { label: "AI modellar", to: ROUTES.ai, icon: CpuIcon, permission: "AI_MODEL_READ" }
+    ]
+  },
+  {
     label: "Boshqaruv",
     items: [
       { label: "Foydalanuvchilar", to: ROUTES.users, icon: UsersIcon, permission: "USER_READ" },
-      { label: "Rollar", to: ROUTES.roles, icon: ShieldCheckIcon, permission: "ROLE_READ" },
-      { label: "Agentlar", to: ROUTES.agents, icon: RobotIcon, permission: "AGENT_READ" },
-      { label: "AI modellar", to: ROUTES.ai, icon: CpuIcon, permission: "AI_MODEL_READ" }
+      { label: "Rollar", to: ROUTES.roles, icon: ShieldCheckIcon, permission: "ROLE_READ" }
     ]
   }
 ];
