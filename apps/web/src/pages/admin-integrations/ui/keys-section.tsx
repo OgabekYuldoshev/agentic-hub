@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { INTEGRATION_KEYS_MAX } from "@adliya/contracts";
 import { ActionIcon, Button, Stack, Text, Tooltip } from "@mantine/core";
 import { modals } from "@mantine/modals";
@@ -9,7 +10,8 @@ import { useDeleteIntegrationKey } from "@/features/integration-manage";
 import type { IntegrationKey } from "@/entities/integration";
 
 import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
-import { SectionCard } from "@/shared/ui/section-layout";
+
+import { TabSection } from "./tab-section.tsx";
 
 const SOON_DAYS = 14;
 
@@ -58,10 +60,11 @@ interface KeysSectionProps {
   keys: IntegrationKey[];
   canManage: boolean;
   onCreate: () => void;
+  tabs: ReactNode;
 }
 
 /** Two keys at once let a system change its key without a break. */
-export function KeysSection({ keys, canManage, onCreate }: KeysSectionProps) {
+export function KeysSection({ keys, canManage, onCreate, tabs }: KeysSectionProps) {
   const { mutate: remove } = useDeleteIntegrationKey();
 
   const confirmDelete = ({ id, name, prefix }: IntegrationKey) =>
@@ -103,8 +106,8 @@ export function KeysSection({ keys, canManage, onCreate }: KeysSectionProps) {
     : COLUMNS;
 
   return (
-    <SectionCard
-      title="API kalitlar"
+    <TabSection
+      tabs={tabs}
       description="Almashtirish uchun yangi kalit yarating, tizimda almashtiring, keyin eskisini o'chiring"
       actions={
         canManage && (
@@ -120,6 +123,6 @@ export function KeysSection({ keys, canManage, onCreate }: KeysSectionProps) {
       }
     >
       <DataTable columns={columns} rows={keys} getRowKey={({ id }) => id} empty="Kalit yaratilmagan" minWidth={440} />
-    </SectionCard>
+    </TabSection>
   );
 }

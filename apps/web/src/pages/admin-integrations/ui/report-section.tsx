@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { AGENT_REQUEST_STATUSES, INTEGRATION_REPORT_DAYS } from "@adliya/contracts";
 import { Group, SegmentedControl, Select, Stack, Text } from "@mantine/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -9,7 +9,8 @@ import { type AgentRequest, REQUEST_STATUS_LABELS, RequestStatusBadge } from "@/
 import { type ApiOutputs, trpc } from "@/shared/api";
 import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
-import { SectionCard } from "@/shared/ui/section-layout";
+
+import { TabSection } from "./tab-section.tsx";
 
 type AgentUsage = ApiOutputs["integrations"]["report"][number];
 
@@ -95,7 +96,7 @@ const REQUEST_COLUMNS: DataTableColumn<AgentRequest>[] = [
 ];
 
 /** What the system has asked and what it cost. The texts themselves are not kept. */
-export function ReportSection({ integrationId: id }: { integrationId: string }) {
+export function ReportSection({ integrationId: id, tabs }: { integrationId: string; tabs: ReactNode }) {
   const [days, setDays] = useState<(typeof INTEGRATION_REPORT_DAYS)[number]>(7);
   const [status, setStatus] = useState<AgentRequest["status"] | null>(null);
   const [{ page, size }, setPage] = useState({ page: 1, size: 10 });
@@ -108,8 +109,8 @@ export function ReportSection({ integrationId: id }: { integrationId: string }) 
   );
 
   return (
-    <SectionCard
-      title="Hisobot"
+    <TabSection
+      tabs={tabs}
       description="Savol va javob matnlari saqlanmaydi"
       actions={
         <SegmentedControl
@@ -168,6 +169,6 @@ export function ReportSection({ integrationId: id }: { integrationId: string }) 
             : undefined
         }
       />
-    </SectionCard>
+    </TabSection>
   );
 }

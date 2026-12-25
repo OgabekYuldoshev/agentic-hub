@@ -1,7 +1,8 @@
 import { useParams } from "react-router";
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Button, Group, Stack, Tabs, Text } from "@mantine/core";
 import { PencilSimpleIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { IntegrationForm, IntegrationKeyForm } from "@/features/integration-manage";
 
@@ -21,13 +22,33 @@ import { DocsButton } from "./docs-button.tsx";
 import { KeysSection } from "./keys-section.tsx";
 import { ReportSection } from "./report-section.tsx";
 
+const TABS = ["agents", "keys", "report"] as const;
+const TAB_LABELS: Record<(typeof TABS)[number], string> = {
+  agents: "Agentlar",
+  keys: "API kalitlar",
+  report: "Hisobot"
+};
+
 /** One system: which agents it may ask, with what keys, and what it has asked. */
 export function IntegrationPage() {
   const { id = "" } = useParams();
   const query = useQuery(trpc.integrations.get.queryOptions({ id }));
+  const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("agents"));
   const canManage = useCan()("INTEGRATION_MANAGE");
   const { drawer, open, close } = useDrawerState(["edit", "key"]);
   useDocumentTitle(query.data?.name ?? "Integratsiya");
+
+  const tabs = (
+    <Tabs value={tab} onChange={(value) => void setTab(TABS.find((known) => known === value) ?? null)}>
+      <Tabs.List aria-label="Integratsiya bo'limlari">
+        {TABS.map((value) => (
+          <Tabs.Tab key={value} value={value}>
+            {TAB_LABELS[value]}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+    </Tabs>
+  );
 
   return (
     <Stack gap="md">
@@ -64,9 +85,11 @@ export function IntegrationPage() {
                 </Text>
               </Group>
             </Stack>
-            <AgentsSection integration={integration} canManage={canManage} />
-            <KeysSection keys={integration.keys} canManage={canManage} onCreate={() => open("key")} />
-            <ReportSection integrationId={integration.id} />
+            {tab === "agents" && <AgentsSection integration={integration} canManage={canManage} tabs={tabs} />}
+            {tab === "keys" && (
+              <KeysSection keys={integration.keys} canManage={canManage} onCreate={() => open("key")} tabs={tabs} />
+            )}
+            {tab === "report" && <ReportSection integrationId={integration.id} tabs={tabs} />}
             <SideDrawer opened={canManage && drawer === "edit"} onClose={close} title="Integratsiyani tahrirlash">
               {drawer === "edit" && <IntegrationForm integration={integration} onDone={close} />}
             </SideDrawer>

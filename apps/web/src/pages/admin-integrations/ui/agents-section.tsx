@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { type AgentStatus, INTEGRATION_AGENTS_MAX } from "@adliya/contracts";
 import { Text } from "@mantine/core";
@@ -14,7 +15,8 @@ import { trpc } from "@/shared/api";
 import { agentPath } from "@/shared/config/routes.ts";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 import { FormErrorAlert } from "@/shared/ui/form-error-alert";
-import { SectionCard } from "@/shared/ui/section-layout";
+
+import { TabSection } from "./tab-section.tsx";
 
 interface Row extends Choice {
   status: AgentStatus;
@@ -42,11 +44,17 @@ const COLUMNS: DataTableColumn<Row>[] = [
       );
     }
   },
-  { key: "status", header: "Holati", width: 120, render: ({ status }) => <AgentStatusBadge status={status} /> }
+  { key: "status", header: "Holati", width: 150, render: ({ status }) => <AgentStatusBadge status={status} /> }
 ];
 
+interface AgentsSectionProps {
+  integration: Integration;
+  canManage: boolean;
+  tabs: ReactNode;
+}
+
 /** Which agents the system may ask. Every change is saved at once. */
-export function AgentsSection({ integration, canManage }: { integration: Integration; canManage: boolean }) {
+export function AgentsSection({ integration, canManage, tabs }: AgentsSectionProps) {
   const navigate = useNavigate();
   const canSeeAgents = useCan()("AGENT_READ");
   const canAdd = canManage && canSeeAgents;
@@ -57,8 +65,8 @@ export function AgentsSection({ integration, canManage }: { integration: Integra
   for (const agent of integration.agents) known.set(agent.id, { ...agent, title: agent.name });
 
   return (
-    <SectionCard
-      title="Agentlar"
+    <TabSection
+      tabs={tabs}
       description="Tizim faqat shu agentlardan so'ray oladi"
       actions={
         canAdd && (
@@ -82,6 +90,6 @@ export function AgentsSection({ integration, canManage }: { integration: Integra
         onRemove={canManage ? (id) => setAgentIds(agentIds.filter((other) => other !== id)) : undefined}
         empty="Agent qo'shilmagan: tizim hali hech narsa so'ray olmaydi"
       />
-    </SectionCard>
+    </TabSection>
   );
 }
