@@ -56,7 +56,8 @@ export const INTEGRATION_REPORT_DAYS = [1, 7, 30] as const;
 
 export const integrationReportSchema = z.object({ id: idSchema, days: z.literal(INTEGRATION_REPORT_DAYS) });
 
-export const integrationRequestListSchema = pageSchema.extend({
+/** `id`: whose requests, an integration's or an agent's */
+export const agentRequestListSchema = pageSchema.extend({
   id: idSchema,
   status: z.enum(AGENT_REQUEST_STATUSES).optional()
 });

@@ -107,6 +107,7 @@ Boshqa tizimlar agentlardan `/api/v1` orqali foydalanadi, boshqaruv `/admin/inte
 - Har bir tizimga bitta integratsiya va 5 tagacha kalit. Kalit bir marta ko'rsatiladi, bazada faqat SHA-256 xeshi turadi. Almashtirish: yangisini yaratish, tizimda almashtirish, eskisini o'chirish.
 - Tizim faqat o'ziga biriktirilgan, holati "Faol" va ko'rsatmasi yozilgan agentdan so'raydi. Biriktirish uchun `INTEGRATION_MANAGE` va `AGENT_READ` kerak. Integratsiyaga biriktirilgan agent o'chirilmaydi.
 - Suhbat saqlanmaydi: tarixni chaqiruvchi tizim yuboradi. `agent_requests` da faqat agent, natija, token, vaqt va xatolik yoziladi. Ichki xatolik matnini faqat administrator ko'radi, chaqiruvchi `AGENT_UNAVAILABLE` oladi.
+- Agent statistikasi (agent sahifasida "Statistika", `AGENT_READ`) shu yozuvlardan hisoblanadi: davr bo'yicha so'rovlar, natijalar, token, vaqt, tizimlar va xatoliklar. Kun Toshkent vaqti bilan boshlanadi. "Sinash" yozilmaydi.
 - Limitlar bazada hisoblanadi, shuning uchun bir nechta API nusxasida ham to'g'ri ishlaydi. Token javob oxirida ma'lum bo'ladi: boshlangan javoblar kunlik limitdan biroz oshishi mumkin.
 - Foydalanuvchi nomidan so'rash (`user.id`) integratsiyada alohida yoqiladi. ID toolga sarlavha bo'lib boradi, uni tekshirish ma'lumot beradigan tizimning ishi.
 - Ochiq API maydonlari, hodisalari va xato kodlari `contracts/src/integrations.ts` da. Ularga faqat qo'shiladi, nomi o'zgartirilmaydi va o'chirilmaydi. Hujjatdagi namunalar `web/src/pages/api-docs/config/samples.ts` da.

@@ -1,5 +1,6 @@
+import { lazy, Suspense } from "react";
 import { useParams } from "react-router";
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Button, Group, Skeleton, Stack, Text } from "@mantine/core";
 import { PencilSimpleIcon, RobotIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -17,6 +18,9 @@ import { PageBreadcrumb } from "@/shared/ui/page-breadcrumb";
 import { PageHeader } from "@/shared/ui/page-header";
 import { QueryContent } from "@/shared/ui/query-content";
 import { SideDrawer } from "@/shared/ui/side-drawer";
+
+// Charts are heavy, and most visits to this page do not need them
+const AgentStatistics = lazy(async () => ({ default: (await import("./agent-statistics.tsx")).AgentStatistics }));
 
 /** One agent: its instructions and limits on the page, the rest in the drawer it was made in. */
 export function AgentPage() {
@@ -64,6 +68,11 @@ export function AgentPage() {
             <AgentSettingsForm
               key={agent.id}
               agent={agent}
+              statistics={
+                <Suspense fallback={<Skeleton h={480} radius="md" />}>
+                  <AgentStatistics agentId={agent.id} />
+                </Suspense>
+              }
               trial={(draft) => <AgentTrial name={agent.name} draft={{ ...draft, modelId: agent.model.id }} />}
             />
             <SideDrawer opened={canManage && drawer === "edit"} onClose={close} title="Agentni tahrirlash">

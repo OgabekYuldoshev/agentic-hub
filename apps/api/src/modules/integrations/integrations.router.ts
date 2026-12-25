@@ -1,10 +1,10 @@
 import {
+  agentRequestListSchema,
   idSchema,
   integrationAgentsSchema,
   integrationCreateSchema,
   integrationKeyCreateSchema,
   integrationReportSchema,
-  integrationRequestListSchema,
   integrationUpdateSchema
 } from "@adliya/contracts";
 import { z } from "zod";
@@ -43,6 +43,6 @@ export const integrationsRouter = router({
     .input(integrationReportSchema)
     .query(({ ctx, input }) => ctx.services.integrations.report(input)),
   requests: permitted("INTEGRATION_READ")
-    .input(integrationRequestListSchema)
+    .input(agentRequestListSchema)
     .query(({ ctx, input }) => ctx.services.integrations.requests(input))
 });

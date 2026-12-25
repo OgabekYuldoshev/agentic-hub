@@ -60,3 +60,10 @@ export const agentListSchema = pageSchema.extend({
   status: z.enum(AGENT_STATUSES).optional(),
   sort: sortSchema(["name", "status", "updatedAt"]).optional()
 });
+
+/** One day is shown by the hour, longer periods by the day. */
+export const AGENT_STATISTICS_DAYS = [1, 7, 30, 90] as const;
+/** The period of the list of agents */
+export const AGENT_USAGE_DAYS = 30;
+
+export const agentStatisticsSchema = z.object({ id: idSchema, days: z.literal(AGENT_STATISTICS_DAYS) });

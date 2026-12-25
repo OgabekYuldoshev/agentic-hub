@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { AGENT_STATUSES } from "@adliya/contracts";
+import { AGENT_STATUSES, AGENT_USAGE_DAYS } from "@adliya/contracts";
 import { Button, Group, Select, Stack, Text } from "@mantine/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import { AgentActionsMenu, AgentForm } from "@/features/agent-manage";
 
 import { AGENT_STATUS_LABELS, AgentStatusBadge, type AgentSummary } from "@/entities/agent";
 import { AiLocationBadge } from "@/entities/ai-model";
+import { formatCount } from "@/entities/integration";
 import { useCan } from "@/entities/session";
 
 import { trpc } from "@/shared/api";
@@ -32,6 +33,7 @@ export function AgentsPage() {
   const { data, isPending, isFetching, error } = useQuery(
     trpc.agents.list.queryOptions({ ...list.params, status: status ?? undefined }, listQueryOptions)
   );
+  const usage = useQuery(trpc.agents.usage.queryOptions());
   const { drawer, id, open, close } = useDrawerState(["create", "edit"]);
   const chosen = data?.items.find((agent) => agent.id === id);
 
@@ -69,6 +71,27 @@ export function AgentsPage() {
           )}
         </Stack>
       )
+    },
+    {
+      key: "requests",
+      header: `So'rovlar, ${AGENT_USAGE_DAYS} kun`,
+      width: 150,
+      align: "right",
+      render: (agent) => {
+        // Not known is not the same as none
+        if (!usage.data) return "–";
+        const own = usage.data.find(({ agentId }) => agentId === agent.id);
+        return (
+          <Stack gap={0}>
+            <Text size="sm">{formatCount(own?.requests ?? 0)}</Text>
+            {own !== undefined && own.running > 0 && (
+              <Text size="xs" c="dimmed">
+                hozir {own.running} ta
+              </Text>
+            )}
+          </Stack>
+        );
+      }
     },
     {
       key: "status",

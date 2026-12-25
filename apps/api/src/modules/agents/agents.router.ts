@@ -2,6 +2,8 @@ import {
   agentConfigureSchema,
   agentCreateSchema,
   agentListSchema,
+  agentRequestListSchema,
+  agentStatisticsSchema,
   agentTrySchema,
   agentUpdateSchema,
   idSchema
@@ -24,6 +26,13 @@ export const agentsRouter = router({
   history: permitted("AGENT_READ")
     .input(byId)
     .query(({ ctx, input }) => ctx.services.agents.history(input.id)),
+  statistics: permitted("AGENT_READ")
+    .input(agentStatisticsSchema)
+    .query(({ ctx, input }) => ctx.services.agentStatistics.get(input)),
+  requests: permitted("AGENT_READ")
+    .input(agentRequestListSchema)
+    .query(({ ctx, input }) => ctx.services.agentStatistics.requests(input)),
+  usage: permitted("AGENT_READ").query(({ ctx }) => ctx.services.agentStatistics.usage()),
   create: permitted("AGENT_MANAGE")
     .input(agentCreateSchema)
     .mutation(({ ctx, input }) => ctx.services.agents.create(ctx.actor, input)),

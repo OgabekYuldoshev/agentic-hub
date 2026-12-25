@@ -270,6 +270,60 @@ it("explains a wrong request", async () => {
   await expectRefusal(ask("wrong", agent.id, "{"), 401, "INVALID_KEY");
 });
 
+it("counts what an agent was asked, by time, system and end", async () => {
+  const [agent, other] = [await makeAgent(), await makeAgent()];
+  const first = await makeIntegration([agent.id, other.id]);
+  const second = await makeIntegration([agent.id]);
+  await ask(first.key, agent.id);
+  await ask(second.key, agent.id);
+  await ask(first.key, other.id);
+  const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+  const past = { integrationId: first.id, agentId: agent.id, agentName: agent.name };
+  await app.db.insert(schema.agentRequests).values([
+    { ...past, status: "FAILED", error: "Model o'chiq", totalMs: 9000, createdAt: ago(48) },
+    { ...past, status: "FAILED", error: "Model o'chiq", createdAt: ago(49) },
+    { ...past, status: "CANCELLED", createdAt: ago(24 * 60) },
+    { ...past, status: "RUNNING" },
+    // Left by a stop of the server
+    { ...past, status: "RUNNING", createdAt: ago(5) }
+  ]);
+  const statistics = (days: 1 | 7 | 30 | 90) => admin.trpc.agents.statistics.query({ id: agent.id, days });
+
+  const week = await statistics(7);
+  expect(week.running).toBe(1);
+  expect(week.totals).toMatchObject({ requests: 6, done: 2, failed: 2, cancelled: 0, inputTokens: 14 });
+  expect(week.totals.averageMs).toBeLessThan(9000);
+  expect(week.integrations.map(({ id, requests }) => ({ id, requests }))).toEqual([
+    { id: first.id, requests: 5 },
+    { id: second.id, requests: 1 }
+  ]);
+  expect(week.errors).toMatchObject([{ message: "Model o'chiq", count: 2 }]);
+  expect(week.timeline).toHaveLength(7);
+  expect(week.timeline.at(-1)).toMatchObject({ done: 2, failed: 0, inputTokens: 14, outputTokens: 10 });
+  expect(week.timeline[0]).toMatchObject({ done: 0, inputTokens: 0, averageMs: null });
+  // Midnight in Tashkent
+  expect(week.timeline[0]?.from).toMatch(/T19:00:00/);
+
+  const day = await statistics(1);
+  expect(day.timeline).toHaveLength(24);
+  expect(day.totals.failed).toBe(0);
+  const quarter = await statistics(90);
+  expect(quarter.timeline.reduce((sum, { cancelled }) => sum + cancelled, 0)).toBe(1);
+
+  const failures = await admin.trpc.agents.requests.query({ id: agent.id, page: 1, size: 10, status: "FAILED" });
+  expect(failures).toMatchObject({ total: 2, items: [{ agentName: agent.name }, {}] });
+  const usage = await admin.trpc.agents.usage.query();
+  expect(usage.find(({ agentId }) => agentId === agent.id)).toMatchObject({ requests: 6, running: 1 });
+  expect(usage.find(({ agentId }) => agentId === other.id)).toMatchObject({ requests: 1, running: 0 });
+
+  const stranger = await makePerson(["INTEGRATION_READ"]);
+  await expectError(stranger.trpc.agents.statistics.query({ id: agent.id, days: 7 }), "ACCESS_DENIED");
+  await expectError(
+    admin.trpc.agents.statistics.query({ id: "00000000-0000-4000-8000-000000000000", days: 7 }),
+    "AGENT_NOT_FOUND"
+  );
+});
+
 it("keeps to the limits, also when questions come at once", async () => {
   const agent = await makeAgent();
   const { id, key, change } = await makeIntegration([agent.id], { requestsPerMinute: 3 });

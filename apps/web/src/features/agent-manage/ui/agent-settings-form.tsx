@@ -4,6 +4,7 @@ import { Button, Group, NumberInput, Switch, Textarea } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import {
   BooksIcon,
+  ChartBarIcon,
   ChatCircleTextIcon,
   ClockCounterClockwiseIcon,
   NotePencilIcon,
@@ -28,7 +29,7 @@ import classes from "./agent-settings-form.module.scss";
 import { AgentToolsSection } from "./agent-tools-section.tsx";
 import { InstructionsHistory } from "./instructions-history.tsx";
 
-const TABS = ["instructions", "knowledge", "tools", "limits", "trial"] as const;
+const TABS = ["instructions", "knowledge", "tools", "limits", "trial", "statistics"] as const;
 type Tab = (typeof TABS)[number];
 
 const MENU: SectionNavItem<Tab>[] = [
@@ -36,7 +37,8 @@ const MENU: SectionNavItem<Tab>[] = [
   { value: "knowledge", label: "Bilim bazasi", icon: <BooksIcon size={18} />, to: "?tab=knowledge" },
   { value: "tools", label: "Toollar", icon: <WrenchIcon size={18} />, to: "?tab=tools" },
   { value: "limits", label: "Cheklovlar", icon: <SlidersHorizontalIcon size={18} />, to: "?tab=limits" },
-  { value: "trial", label: "Sinash", icon: <ChatCircleTextIcon size={18} />, to: "?tab=trial" }
+  { value: "trial", label: "Sinash", icon: <ChatCircleTextIcon size={18} />, to: "?tab=trial" },
+  { value: "statistics", label: "Statistika", icon: <ChartBarIcon size={18} />, to: "?tab=statistics" }
 ];
 
 interface SettingsValues {
@@ -63,10 +65,12 @@ interface AgentSettingsFormProps {
   agent: Agent;
   /** The "Sinash" section: a chat to try the agent with what is typed now */
   trial: (draft: ReturnType<typeof toInput> & { knowledgeBaseIds: string[]; toolIds: string[] }) => ReactNode;
+  /** The "Statistika" section */
+  statistics: ReactNode;
 }
 
 /** How an agent answers; `AgentForm` has the rest. Without AGENT_MANAGE it is only for reading. */
-export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
+export function AgentSettingsForm({ agent, trial, statistics }: AgentSettingsFormProps) {
   const canManage = useCan()("AGENT_MANAGE");
   const { mutate, isPending, error } = useConfigureAgent();
   const bases = useAttachments(agent, "knowledgeBaseIds");
@@ -212,6 +216,7 @@ export function AgentSettingsForm({ agent, trial }: AgentSettingsFormProps) {
           )}
         </form>
       )}
+      {tab === "statistics" && statistics}
       {canManage && (
         // Only hidden behind another section: the conversation goes on after a change of the instructions
         <div className={classes.screen} style={tab === "trial" ? undefined : { display: "none" }}>

@@ -1,14 +1,12 @@
 import {
-  type AgentRequestStatus,
   type AgentStatus,
+  type agentRequestListSchema,
   INTEGRATION_KEYS_MAX,
   type integrationAgentsSchema,
   type integrationCreateSchema,
   type integrationKeyCreateSchema,
   type integrationReportSchema,
-  type integrationRequestListSchema,
-  type integrationUpdateSchema,
-  type Page
+  type integrationUpdateSchema
 } from "@adliya/contracts";
 import { type Database, schema, type Transaction } from "@adliya/db";
 import { and, asc, avg, count, desc, eq, gt, inArray, isNull, or, sql, sum } from "drizzle-orm";
@@ -17,6 +15,7 @@ import type { z } from "zod";
 import { type Actor, requireHolds } from "../../core/actor.ts";
 import { diff, recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
+import { listRequests } from "./agent-requests.ts";
 import { createKey } from "./integration-keys.ts";
 
 const { agentRequests, agents, agentTools, integrationAgents, integrationKeys, integrations, tools, toolServers } =
@@ -78,18 +77,6 @@ export interface AgentUsage {
   outputTokens: number;
   /** Of the answers that came to their end */
   averageMs: number | null;
-}
-
-export interface AgentRequestView {
-  id: string;
-  agentName: string;
-  status: AgentRequestStatus;
-  error: string | null;
-  inputTokens: number | null;
-  outputTokens: number | null;
-  toolCalls: number;
-  totalMs: number | null;
-  createdAt: Date;
 }
 
 function explainViolation(error: unknown): never {
@@ -348,34 +335,8 @@ export function createIntegrationsService(db: Database) {
       }));
     },
 
-    /** The questions one by one, newest first. */
-    async requests(input: z.output<typeof integrationRequestListSchema>): Promise<Page<AgentRequestView>> {
-      const where = and(
-        eq(agentRequests.integrationId, input.id),
-        input.status && eq(agentRequests.status, input.status)
-      );
-      const [items, total] = await Promise.all([
-        db
-          .select({
-            id: agentRequests.id,
-            agentName: agentRequests.agentName,
-            status: agentRequests.status,
-            error: agentRequests.error,
-            inputTokens: agentRequests.inputTokens,
-            outputTokens: agentRequests.outputTokens,
-            toolCalls: agentRequests.toolCalls,
-            totalMs: agentRequests.totalMs,
-            createdAt: agentRequests.createdAt
-          })
-          .from(agentRequests)
-          .where(where)
-          .orderBy(desc(agentRequests.createdAt), asc(agentRequests.id))
-          .limit(input.size)
-          .offset((input.page - 1) * input.size),
-        db.$count(agentRequests, where)
-      ]);
-      return { items, total, page: input.page, size: input.size };
-    }
+    requests: (input: z.output<typeof agentRequestListSchema>) =>
+      listRequests(db, eq(agentRequests.integrationId, input.id), input)
   };
 }
 

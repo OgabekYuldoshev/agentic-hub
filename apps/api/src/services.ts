@@ -5,6 +5,10 @@ import type { Logger } from "pino";
 import type { Env } from "./core/env.ts";
 import { createSecretBox } from "./core/secret-box.ts";
 import type { FileStorage } from "./core/storage.ts";
+import {
+  type AgentStatisticsService,
+  createAgentStatisticsService
+} from "./modules/agents/agent-statistics.service.ts";
 import { type AgentsService, createAgentsService } from "./modules/agents/agents.service.ts";
 import { type AiModelsService, createAiModelsService } from "./modules/ai/ai-models.service.ts";
 import { type AiProvidersService, createAiProvidersService } from "./modules/ai/ai-providers.service.ts";
@@ -29,6 +33,7 @@ export interface Services {
   aiProviders: AiProvidersService;
   aiModels: AiModelsService;
   agents: AgentsService;
+  agentStatistics: AgentStatisticsService;
   knowledge: KnowledgeService;
   knowledgeModel: KnowledgeModel;
   tools: ToolsService;
@@ -65,6 +70,7 @@ export function createServices({ db, storage, vectors, env, logger }: Dependenci
     aiProviders: createAiProvidersService(db, secrets),
     aiModels,
     agents: createAgentsService({ db, aiModels, search, toolRunner }),
+    agentStatistics: createAgentStatisticsService(db),
     knowledge: createKnowledgeService({ db, storage, search, indexer: knowledgeIndexer }),
     knowledgeModel,
     tools: createToolsService(db, secrets),

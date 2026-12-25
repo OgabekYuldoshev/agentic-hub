@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@adliya/contracts": "workspace:*",
+    "@mantine/charts": "^9.9.1",
     "@mantine/core": "^9.9.1",
     "@mantine/form": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
@@ -27,6 +28,7 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-router": "^7.18.4",
+    "recharts": "^3.11.3",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
     "zod": "^4.6.7"
