@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AI_PROMPT_MAX, AI_TRY_HISTORY_MAX, INTEGRATION_KEYS_MAX, PUBLIC_API_ERRORS } from "@adliya/contracts";
+import { AI_PROMPT_MAX, AI_TRY_HISTORY_MAX, INTEGRATION_KEYS_MAX, PUBLIC_API_ERRORS } from "@agentic-hub/contracts";
 import { Alert, Anchor, Box, Container, Grid, Group, NavLink, Paper, Stack } from "@mantine/core";
 import { WarningIcon } from "@phosphor-icons/react";
 
@@ -89,7 +89,7 @@ const SECTIONS: { id: string; title: string; content: ReactNode }[] = [
       <>
         <Markdown
           text={`1. Platforma administratoridan tizimingiz uchun **API kalit** oling. Administrator qaysi agentlardan foydalanishingizni ham belgilaydi.
-2. Kalitni serveringizning maxfiy sozlamasiga yozing, masalan \`ADLIYA_AGENTS_KEY\`.
+2. Kalitni serveringizning maxfiy sozlamasiga yozing, masalan \`AGENTIC_HUB_KEY\`.
 3. Agentlar ro'yxatini so'rang va kerakligining \`id\` sini oling.
 
 Manzil: \`${API}\``}

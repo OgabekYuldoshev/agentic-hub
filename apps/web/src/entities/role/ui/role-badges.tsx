@@ -1,4 +1,4 @@
-import { SUPER_ADMIN_ROLE } from "@adliya/contracts";
+import { SUPER_ADMIN_ROLE } from "@agentic-hub/contracts";
 import { Badge, Group, Text } from "@mantine/core";
 
 interface RoleBadgesProps {

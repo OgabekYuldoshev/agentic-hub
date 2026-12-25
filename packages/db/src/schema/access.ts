@@ -19,7 +19,7 @@ export const roles = pgTable(
   (t) => [uniqueIndex("roles_code_key").on(sql`lower(${t.code})`)]
 );
 
-/** Filled at startup from `PERMISSIONS` in @adliya/contracts. */
+/** Filled at startup from `PERMISSIONS` in @agentic-hub/contracts. */
 export const permissions = pgTable("permissions", {
   code: text().primaryKey(),
   description: text().notNull()

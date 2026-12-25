@@ -1,4 +1,4 @@
-import { AGENT_STATUSES, agentCreateSchema } from "@adliya/contracts";
+import { AGENT_STATUSES, agentCreateSchema } from "@agentic-hub/contracts";
 import { Alert, Button, Select, Textarea, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { WarningIcon } from "@phosphor-icons/react";

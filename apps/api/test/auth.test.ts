@@ -1,4 +1,4 @@
-import { schema } from "@adliya/db";
+import { schema } from "@agentic-hub/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 

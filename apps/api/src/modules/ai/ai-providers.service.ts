@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { AiProviderKind, aiProviderCreateSchema, aiProviderUpdateSchema } from "@adliya/contracts";
-import { type Database, schema, type Transaction } from "@adliya/db";
+import type { AiProviderKind, aiProviderCreateSchema, aiProviderUpdateSchema } from "@agentic-hub/contracts";
+import { type Database, schema, type Transaction } from "@agentic-hub/db";
 import { and, asc, count, eq, getTableColumns } from "drizzle-orm";
 import type { z } from "zod";
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { INTEGRATION_KEYS_MAX } from "@adliya/contracts";
+import { INTEGRATION_KEYS_MAX } from "@agentic-hub/contracts";
 import { ActionIcon, Button, Stack, Text, Tooltip } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";

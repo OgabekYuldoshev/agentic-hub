@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { AGENT_TOOLS_MAX } from "@adliya/contracts";
+import { AGENT_TOOLS_MAX } from "@agentic-hub/contracts";
 import { Badge, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 

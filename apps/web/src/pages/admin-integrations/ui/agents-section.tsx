@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { type AgentStatus, INTEGRATION_AGENTS_MAX } from "@adliya/contracts";
+import { type AgentStatus, INTEGRATION_AGENTS_MAX } from "@agentic-hub/contracts";
 import { Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 

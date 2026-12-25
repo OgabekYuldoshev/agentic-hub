@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
-import type { KnowledgeFileExtension } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { KnowledgeFileExtension } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { and, asc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import type { Logger } from "pino";
 

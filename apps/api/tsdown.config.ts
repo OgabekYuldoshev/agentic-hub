@@ -8,6 +8,6 @@ export default defineConfig({
   dts: false,
   outExtensions: () => ({ js: ".js" }),
   // Workspace packages are TypeScript sources: they go into the bundle
-  deps: { alwaysBundle: [/^@adliya\//] },
+  deps: { alwaysBundle: [/^@agentic-hub\//] },
   copy: [{ from: "../../packages/db/drizzle", to: "dist" }]
 });

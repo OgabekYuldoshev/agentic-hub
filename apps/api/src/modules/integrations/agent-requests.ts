@@ -1,5 +1,5 @@
-import type { AgentRequestStatus, agentRequestListSchema, Page } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { AgentRequestStatus, agentRequestListSchema, Page } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 

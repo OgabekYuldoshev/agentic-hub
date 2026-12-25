@@ -1,4 +1,4 @@
-import type { PermissionCheck } from "@adliya/contracts";
+import type { PermissionCheck } from "@agentic-hub/contracts";
 import {
   BooksIcon,
   CpuIcon,

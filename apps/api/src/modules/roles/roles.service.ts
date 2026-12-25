@@ -8,8 +8,8 @@ import {
   type roleListSchema,
   type roleUpdateSchema,
   SUPER_ADMIN_ROLE
-} from "@adliya/contracts";
-import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, type Executor, schema, type Transaction } from "@agentic-hub/db";
 import { asc, count, eq, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
 

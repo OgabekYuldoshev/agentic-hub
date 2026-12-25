@@ -1,5 +1,5 @@
-import type { AgentStatus } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { AgentStatus } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { asc, count, eq, sql } from "drizzle-orm";
 
 import type { Actor } from "../../core/actor.ts";

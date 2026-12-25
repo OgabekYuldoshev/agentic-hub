@@ -12,7 +12,7 @@ export interface SecretBox {
 }
 
 export function createSecretBox(secret: string): SecretBox {
-  const key = Buffer.from(hkdfSync("sha256", secret, "", "adliya-secret-box", 32));
+  const key = Buffer.from(hkdfSync("sha256", secret, "", "agentic-hub-secret-box", 32));
 
   return {
     seal(plain, owner) {

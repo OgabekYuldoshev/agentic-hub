@@ -1,5 +1,5 @@
-import type { Permission } from "@adliya/contracts";
-import { schema } from "@adliya/db";
+import type { Permission } from "@agentic-hub/contracts";
+import { schema } from "@agentic-hub/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 

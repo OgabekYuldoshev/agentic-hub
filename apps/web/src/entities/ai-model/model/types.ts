@@ -1,4 +1,4 @@
-import type { AiModelPurpose, AiProviderKind } from "@adliya/contracts";
+import type { AiModelPurpose, AiProviderKind } from "@agentic-hub/contracts";
 
 import type { ApiOutputs } from "@/shared/api";
 

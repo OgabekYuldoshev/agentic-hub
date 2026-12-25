@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { type Permission, roleCreateSchema, SUPER_ADMIN_ROLE } from "@adliya/contracts";
+import { type Permission, roleCreateSchema, SUPER_ADMIN_ROLE } from "@agentic-hub/contracts";
 import { Alert, Button, Textarea, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { ShieldWarningIcon } from "@phosphor-icons/react";

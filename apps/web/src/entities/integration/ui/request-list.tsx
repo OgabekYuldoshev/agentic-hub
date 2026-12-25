@@ -1,4 +1,4 @@
-import { AGENT_REQUEST_STATUSES } from "@adliya/contracts";
+import { AGENT_REQUEST_STATUSES } from "@agentic-hub/contracts";
 import { CopyButton, Group, Select, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import type { UseQueryResult } from "@tanstack/react-query";
 import dayjs from "dayjs";

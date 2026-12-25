@@ -1,4 +1,4 @@
-import type { ToolRequest } from "@adliya/contracts";
+import type { ToolRequest } from "@agentic-hub/contracts";
 import { sql } from "drizzle-orm";
 import { boolean, index, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { AGENT_TOOLS_MAX } from "@adliya/contracts";
+import { AGENT_TOOLS_MAX } from "@agentic-hub/contracts";
 import { Anchor, Badge, Checkbox, Group, Stack, Text } from "@mantine/core";
 
 import type { ToolServer } from "@/entities/tool";

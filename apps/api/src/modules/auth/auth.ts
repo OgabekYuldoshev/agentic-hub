@@ -1,4 +1,4 @@
-import { type Database, schema } from "@adliya/db";
+import { type Database, schema } from "@agentic-hub/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
@@ -41,7 +41,7 @@ export function createAuth(db: Database, env: Env): AuthGateway {
     // Sign-in has its own limiter: this one would lock out an office behind a single address
     rateLimit: { enabled: false },
     advanced: {
-      cookiePrefix: "adliya",
+      cookiePrefix: "agentic-hub",
       useSecureCookies: env.WEB_ORIGIN.startsWith("https:"),
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
       database: { generateId: "uuid" }

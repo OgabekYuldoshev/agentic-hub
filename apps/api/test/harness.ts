@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { createDatabase, migrateDatabase } from "@adliya/db";
+import { createDatabase, migrateDatabase } from "@agentic-hub/db";
 import { createTRPCClient, httpBatchStreamLink, httpLink, splitLink } from "@trpc/client";
 import pg from "pg";
 
@@ -13,13 +13,13 @@ import { createServices } from "../src/services.ts";
 import type { AppRouter } from "../src/trpc/router.ts";
 
 const ORIGIN = "http://localhost:5200";
-export const ADMIN = { email: "admin@adliya.uz", password: "Admin12345" };
+export const ADMIN = { email: "admin@example.com", password: "Admin12345" };
 
-const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://adliya:adliya@localhost:5436";
+const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://agentic_hub:agentic_hub@localhost:5436";
 
 /** The real app on a database of its own (made for one test file, dropped after it) and the SeaweedFS of compose. */
 export async function startApp(name: string) {
-  const database = `adliya_test_${name}`;
+  const database = `agentic_hub_test_${name}`;
   const maintenance = new pg.Client({ connectionString: `${SERVER}/postgres` });
   await maintenance.connect();
   await maintenance.query(`drop database if exists ${database} with (force)`);
@@ -33,11 +33,11 @@ export async function startApp(name: string) {
     ADMIN_EMAIL: ADMIN.email,
     ADMIN_PASSWORD: ADMIN.password,
     S3_ENDPOINT: process.env.S3_ENDPOINT ?? "http://localhost:8336",
-    S3_ACCESS_KEY: "adliya",
-    S3_SECRET_KEY: "adliya-secret",
-    S3_BUCKET: "adliya-agents-test",
+    S3_ACCESS_KEY: "agentic-hub",
+    S3_SECRET_KEY: "agentic-hub-secret",
+    S3_BUCKET: "agentic-hub-test",
     QDRANT_URL: process.env.QDRANT_URL ?? "http://localhost:6336",
-    QDRANT_API_KEY: "adliya-qdrant-dev-key",
+    QDRANT_API_KEY: "agentic-hub-qdrant-dev-key",
     AI_KEYS_SECRET: "integration-tests-ai-keys-secret-0123456789",
     KNOWLEDGE_COLLECTION: database
   });

@@ -5,7 +5,7 @@ import {
   aiProviderCreateSchema,
   aiProviderUpdateSchema,
   idSchema
-} from "@adliya/contracts";
+} from "@agentic-hub/contracts";
 import { z } from "zod";
 
 import { permitted, router } from "../../trpc/init.ts";

@@ -1,4 +1,4 @@
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "@adliya/contracts";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "@agentic-hub/contracts";
 import { keepPreviousData } from "@tanstack/react-query";
 import { createParser, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 

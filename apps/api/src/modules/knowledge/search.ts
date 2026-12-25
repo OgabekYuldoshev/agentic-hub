@@ -1,5 +1,5 @@
-import type { KnowledgePassage } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { KnowledgePassage } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { AppError } from "../../core/errors.ts";

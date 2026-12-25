@@ -1,5 +1,5 @@
 import { data, type LoaderFunctionArgs, redirect } from "react-router";
-import type { PermissionCheck } from "@adliya/contracts";
+import type { PermissionCheck } from "@agentic-hub/contracts";
 
 import { hasPermission, sessionQuery } from "@/entities/session";
 

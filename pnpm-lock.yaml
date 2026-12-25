@@ -178,10 +178,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@adliya/contracts':
+      '@agentic-hub/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@adliya/db':
+      '@agentic-hub/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@ai-sdk/anthropic':
@@ -236,7 +236,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@adliya/typescript-config':
+      '@agentic-hub/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@modelcontextprotocol/sdk':
@@ -272,7 +272,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@adliya/contracts':
+      '@agentic-hub/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@mantine/charts':
@@ -339,10 +339,10 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@adliya/api':
+      '@agentic-hub/api':
         specifier: workspace:*
         version: link:../api
-      '@adliya/typescript-config':
+      '@agentic-hub/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@trpc/server':
@@ -382,7 +382,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@adliya/typescript-config':
+      '@agentic-hub/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       typescript:
@@ -391,7 +391,7 @@ importers:
 
   packages/db:
     dependencies:
-      '@adliya/contracts':
+      '@agentic-hub/contracts':
         specifier: workspace:*
         version: link:../contracts
       drizzle-orm:
@@ -401,7 +401,7 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
-      '@adliya/typescript-config':
+      '@agentic-hub/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':

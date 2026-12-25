@@ -8,9 +8,9 @@ import type {
   agentUpdateSchema,
   conversationSchema,
   Page
-} from "@adliya/contracts";
-import { AGENT_OUTPUT_TOKENS } from "@adliya/contracts";
-import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { AGENT_OUTPUT_TOKENS } from "@agentic-hub/contracts";
+import { type Database, type Executor, schema, type Transaction } from "@agentic-hub/db";
 import { and, asc, desc, eq, getTableColumns, gt, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
 

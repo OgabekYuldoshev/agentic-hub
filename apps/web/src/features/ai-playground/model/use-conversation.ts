@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AI_TRY_HISTORY_MAX, type AiTryEvent, type KnowledgePassage } from "@adliya/contracts";
+import { AI_TRY_HISTORY_MAX, type AiTryEvent, type KnowledgePassage } from "@agentic-hub/contracts";
 import { useMutation } from "@tanstack/react-query";
 
 import { getErrorMessage } from "@/shared/api";

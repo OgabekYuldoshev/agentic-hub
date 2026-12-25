@@ -1,4 +1,4 @@
-import { INTEGRATION_KEY_DAYS, integrationKeyCreateSchema } from "@adliya/contracts";
+import { INTEGRATION_KEY_DAYS, integrationKeyCreateSchema } from "@agentic-hub/contracts";
 import { ActionIcon, Alert, Button, CopyButton, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { CheckIcon, CopyIcon, KeyIcon } from "@phosphor-icons/react";

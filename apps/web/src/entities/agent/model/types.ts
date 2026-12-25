@@ -1,4 +1,4 @@
-import type { AgentStatus } from "@adliya/contracts";
+import type { AgentStatus } from "@agentic-hub/contracts";
 
 import type { ApiOutputs } from "@/shared/api";
 

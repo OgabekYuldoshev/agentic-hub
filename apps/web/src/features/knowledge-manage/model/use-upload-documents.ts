@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KNOWLEDGE_FILE_EXTENSIONS, KNOWLEDGE_FILE_TYPES, MAX_FILE_SIZE } from "@adliya/contracts";
+import { KNOWLEDGE_FILE_EXTENSIONS, KNOWLEDGE_FILE_TYPES, MAX_FILE_SIZE } from "@agentic-hub/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 

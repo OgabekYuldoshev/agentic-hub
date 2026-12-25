@@ -1,4 +1,4 @@
-import { answerRequestSchema, PUBLIC_API_ERRORS, type PublicApiErrorCode } from "@adliya/contracts";
+import { answerRequestSchema, PUBLIC_API_ERRORS, type PublicApiErrorCode } from "@agentic-hub/contracts";
 import { z } from "zod";
 
 const nullable = (type: string) => ({ type: [type, "null"] });
@@ -27,9 +27,9 @@ function errors(...codes: PublicApiErrorCode[]) {
 export const openApiDocument = {
   openapi: "3.1.0",
   info: {
-    title: "Adliya Agents API",
+    title: "Agentic Hub API",
     version: "1",
-    description: "Adliya tizimlari uchun AI agentlar. Kalitni platforma administratori beradi."
+    description: "Tashkilot tizimlari uchun AI agentlar. Kalitni platforma administratori beradi."
   },
   servers: [{ url: "/api/v1" }],
   security: [{ key: [] }],

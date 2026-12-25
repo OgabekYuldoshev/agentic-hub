@@ -1,4 +1,4 @@
-import { userPasswordSchema } from "@adliya/contracts";
+import { userPasswordSchema } from "@agentic-hub/contracts";
 import { Alert, Button } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { InfoIcon } from "@phosphor-icons/react";

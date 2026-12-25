@@ -7,7 +7,7 @@ import {
   type ToolServerKind,
   toolServerCreateSchema,
   toolServerUpdateSchema
-} from "@adliya/contracts";
+} from "@agentic-hub/contracts";
 import {
   ActionIcon,
   Button,
@@ -167,7 +167,7 @@ export function ToolServerForm({ server, onDone, onCreated }: ToolServerFormProp
             <Group key={index} gap="xs" wrap="nowrap" align="flex-start">
               <TextInput
                 aria-label={addresses.length > 1 ? `Manzil ${index + 1}` : "Manzil"}
-                placeholder={kind === "mcp" ? "https://tizim.adliya.uz/mcp" : "https://tizim.adliya.uz"}
+                placeholder={kind === "mcp" ? "https://tizim.example.uz/mcp" : "https://tizim.example.uz"}
                 flex={1}
                 {...form.getInputProps(`baseUrls.${index}`)}
                 onChange={(event) => {

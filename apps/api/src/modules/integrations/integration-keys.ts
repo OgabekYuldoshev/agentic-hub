@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 /** Tells our keys from others, also for scanners of leaked secrets */
-const MARK = "adl_";
+const MARK = "ahub_";
 const SHOWN = MARK.length + 6;
 
 export const hashOf = (key: string): string => createHash("sha256").update(key).digest("hex");

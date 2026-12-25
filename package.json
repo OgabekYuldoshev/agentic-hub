@@ -1,5 +1,5 @@
 {
-  "name": "adliya-agents",
+  "name": "agentic-hub",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.9.1",
@@ -18,7 +18,7 @@
     "infra:up": "scripts/compose.sh up -d --wait",
     "infra:down": "scripts/compose.sh down",
     "infra:logs": "scripts/compose.sh logs -f --tail 100",
-    "db:generate": "pnpm --filter @adliya/db db:generate"
+    "db:generate": "pnpm --filter @agentic-hub/db db:generate"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

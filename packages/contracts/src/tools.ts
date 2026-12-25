@@ -33,7 +33,7 @@ const baseUrlSchema = z
   .refine(
     // No login, query or fragment
     (value) => /^https?:\/\/[^\s@?#]+$/i.test(value) && z.url().safeParse(value).success,
-    "Manzil noto'g'ri. Namuna: https://tizim.adliya.uz"
+    "Manzil noto'g'ri. Namuna: https://tizim.example.uz"
   );
 
 const serverDetails = {
@@ -156,7 +156,7 @@ export const toolRequestSchema = z
       .max(1000, "Ko'pi bilan 1000 ta belgi")
       .regex(
         /^https?:\/\/[^\s?#\\@/{}]+(?:\/[^\s?#\\]*)?$/i,
-        "To'liq manzilni kiriting: https://tizim.adliya.uz/licenses/{number}"
+        "To'liq manzilni kiriting: https://tizim.example.uz/licenses/{number}"
       )
       .refine((url) => z.url().safeParse(url).success, "Manzil noto'g'ri")
       .refine((url) => !url.split("/").some((part) => part === "." || part === ".."), "Manzilda . va .. bo'lmasin"),

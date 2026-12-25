@@ -4,8 +4,8 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { checkVectorStore, createVectorStore } from "../src/core/vector-store.ts";
 
 const QDRANT_URL = process.env.QDRANT_URL ?? "http://localhost:6336";
-const vectors = createVectorStore({ QDRANT_URL, QDRANT_API_KEY: "adliya-qdrant-dev-key" });
-const collection = `adliya_test_${randomUUID()}`;
+const vectors = createVectorStore({ QDRANT_URL, QDRANT_API_KEY: "agentic-hub-qdrant-dev-key" });
+const collection = `agentic_hub_test_${randomUUID()}`;
 
 beforeAll(async () => {
   await vectors.createCollection(collection, { vectors: { size: 3, distance: "Cosine" } });

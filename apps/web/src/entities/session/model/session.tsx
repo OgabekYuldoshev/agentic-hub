@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback } from "react";
-import { type PermissionCheck, satisfies } from "@adliya/contracts";
+import { type PermissionCheck, satisfies } from "@agentic-hub/contracts";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { type ApiOutputs, trpc } from "@/shared/api";

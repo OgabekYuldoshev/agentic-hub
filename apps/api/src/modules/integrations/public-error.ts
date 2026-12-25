@@ -1,4 +1,4 @@
-import { PUBLIC_API_ERRORS, type PublicApiErrorCode } from "@adliya/contracts";
+import { PUBLIC_API_ERRORS, type PublicApiErrorCode } from "@agentic-hub/contracts";
 
 /** An expected refusal of the public API. */
 export class PublicApiError extends Error {

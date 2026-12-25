@@ -1,5 +1,5 @@
 import { type DragEvent, type ReactNode, useState } from "react";
-import { KNOWLEDGE_FILE_EXTENSIONS, KNOWLEDGE_FILE_TYPES, MAX_FILE_SIZE } from "@adliya/contracts";
+import { KNOWLEDGE_FILE_EXTENSIONS, KNOWLEDGE_FILE_TYPES, MAX_FILE_SIZE } from "@agentic-hub/contracts";
 import { Alert, Button, FileButton, List, Stack, Tooltip } from "@mantine/core";
 import { UploadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 

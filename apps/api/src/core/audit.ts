@@ -1,4 +1,4 @@
-import { type Executor, schema } from "@adliya/db";
+import { type Executor, schema } from "@agentic-hub/db";
 
 import type { Actor } from "./actor.ts";
 

@@ -1,4 +1,4 @@
-import type { AgentRequestStatus } from "@adliya/contracts";
+import type { AgentRequestStatus } from "@agentic-hub/contracts";
 import { Badge } from "@mantine/core";
 
 import { REQUEST_STATUS_LABELS } from "../model/types.ts";

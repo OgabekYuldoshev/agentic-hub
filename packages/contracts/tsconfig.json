@@ -1,5 +1,5 @@
 {
-  "extends": "@adliya/typescript-config/base.json",
+  "extends": "@agentic-hub/typescript-config/base.json",
   "compilerOptions": { "types": [], "rootDir": "src", "outDir": "dist-types" },
   "include": ["src"]
 }

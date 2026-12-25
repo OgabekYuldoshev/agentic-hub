@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { INTEGRATION_REPORT_DAYS } from "@adliya/contracts";
+import { INTEGRATION_REPORT_DAYS } from "@agentic-hub/contracts";
 import { SegmentedControl, Text } from "@mantine/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 

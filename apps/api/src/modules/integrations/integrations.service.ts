@@ -7,8 +7,8 @@ import {
   type integrationKeyCreateSchema,
   type integrationReportSchema,
   type integrationUpdateSchema
-} from "@adliya/contracts";
-import { type Database, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, schema, type Transaction } from "@agentic-hub/db";
 import { and, asc, avg, count, desc, eq, gt, inArray, isNull, or, sql, sum } from "drizzle-orm";
 import type { z } from "zod";
 

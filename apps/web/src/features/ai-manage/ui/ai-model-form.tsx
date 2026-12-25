@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { AI_MODEL_PURPOSES, type AiModelPurpose, aiModelCreateSchema } from "@adliya/contracts";
+import { AI_MODEL_PURPOSES, type AiModelPurpose, aiModelCreateSchema } from "@agentic-hub/contracts";
 import { Autocomplete, Button, NumberInput, Select, Switch, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useQuery } from "@tanstack/react-query";

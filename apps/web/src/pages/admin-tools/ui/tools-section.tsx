@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ToolAccess } from "@adliya/contracts";
+import type { ToolAccess } from "@agentic-hub/contracts";
 import { ActionIcon, Badge, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";

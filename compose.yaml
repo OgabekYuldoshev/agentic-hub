@@ -1,18 +1,18 @@
-name: adliya-agents
+name: agentic-hub
 
 services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_DB: adliya_agents
-      POSTGRES_USER: adliya
-      POSTGRES_PASSWORD: adliya
+      POSTGRES_DB: agentic_hub
+      POSTGRES_USER: agentic_hub
+      POSTGRES_PASSWORD: agentic_hub
     ports:
       - "127.0.0.1:5436:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U adliya -d adliya_agents"]
+      test: ["CMD-SHELL", "pg_isready -U agentic_hub -d agentic_hub"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -40,7 +40,7 @@ services:
     # Embeddings of the agents' knowledge
     image: qdrant/qdrant:v1.21.0
     environment:
-      QDRANT__SERVICE__API_KEY: adliya-qdrant-dev-key
+      QDRANT__SERVICE__API_KEY: agentic-hub-qdrant-dev-key
       QDRANT__TELEMETRY_DISABLED: "true"
     ports:
       - "127.0.0.1:6336:6333"

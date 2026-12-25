@@ -1,4 +1,4 @@
-import { USER_STATUSES } from "@adliya/contracts";
+import { USER_STATUSES } from "@agentic-hub/contracts";
 import { Button, Group, Select, Stack, Text } from "@mantine/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";

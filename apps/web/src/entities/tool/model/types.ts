@@ -1,4 +1,4 @@
-import type { ToolAccess, ToolServerKind } from "@adliya/contracts";
+import type { ToolAccess, ToolServerKind } from "@agentic-hub/contracts";
 
 import type { ApiOutputs } from "@/shared/api";
 

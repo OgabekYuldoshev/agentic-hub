@@ -1,5 +1,5 @@
-import type { ToolRunResult } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { ToolRunResult } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import type { MCPClient } from "@ai-sdk/mcp";
 import { dynamicTool, jsonSchema, type ToolSet } from "ai";
 import { and, asc, eq, inArray } from "drizzle-orm";

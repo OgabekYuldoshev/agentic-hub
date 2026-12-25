@@ -1,4 +1,4 @@
-import { profileSchema } from "@adliya/contracts";
+import { profileSchema } from "@agentic-hub/contracts";
 import { Button, Group, Stack, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -40,7 +40,7 @@ export function ProfileForm() {
         <TextInput label="F.I.Sh." required {...form.getInputProps("fullName")} />
         <TextInput
           label="Elektron pochta"
-          placeholder="v.aliyev@adliya.uz"
+          placeholder="v.aliyev@example.uz"
           type="email"
           required
           {...form.getInputProps("email")}

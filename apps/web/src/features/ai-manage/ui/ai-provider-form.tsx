@@ -4,7 +4,7 @@ import {
   type AiProviderKind,
   aiProviderCreateSchema,
   aiProviderUpdateSchema
-} from "@adliya/contracts";
+} from "@agentic-hub/contracts";
 import { Button, PasswordInput, Select, Switch, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 

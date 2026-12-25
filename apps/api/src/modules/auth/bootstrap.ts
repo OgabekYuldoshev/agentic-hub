@@ -4,8 +4,8 @@ import {
   PERMISSION_CODES,
   PERMISSIONS,
   SUPER_ADMIN_ROLE
-} from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { eq, inArray, sql } from "drizzle-orm";
 
 import type { Env } from "../../core/env.ts";

@@ -1,4 +1,4 @@
-import { userCreateSchema } from "@adliya/contracts";
+import { userCreateSchema } from "@agentic-hub/contracts";
 import { Button, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 
@@ -48,7 +48,7 @@ export function UserCreateForm({ onDone }: { onDone: () => void }) {
       />
       <TextInput
         label="Elektron pochta"
-        placeholder="v.aliyev@adliya.uz"
+        placeholder="v.aliyev@example.uz"
         type="email"
         autoComplete="off"
         required

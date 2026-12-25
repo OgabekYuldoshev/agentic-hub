@@ -1,4 +1,10 @@
-import { idSchema, roleCreateSchema, roleListSchema, rolePermissionsSchema, roleUpdateSchema } from "@adliya/contracts";
+import {
+  idSchema,
+  roleCreateSchema,
+  roleListSchema,
+  rolePermissionsSchema,
+  roleUpdateSchema
+} from "@agentic-hub/contracts";
 import { z } from "zod";
 
 import { permitted, router } from "../../trpc/init.ts";

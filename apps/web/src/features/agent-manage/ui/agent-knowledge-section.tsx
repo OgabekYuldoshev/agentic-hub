@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { AGENT_KNOWLEDGE_BASES_MAX } from "@adliya/contracts";
+import { AGENT_KNOWLEDGE_BASES_MAX } from "@agentic-hub/contracts";
 import { Anchor, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 

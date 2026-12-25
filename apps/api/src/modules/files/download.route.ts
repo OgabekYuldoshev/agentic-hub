@@ -1,4 +1,4 @@
-import { idSchema } from "@adliya/contracts";
+import { idSchema } from "@agentic-hub/contracts";
 import { Hono } from "hono";
 
 import type { Actor } from "../../core/actor.ts";

@@ -5,7 +5,7 @@ import {
   type PublicAnswer,
   type PublicEvents,
   type PublicSource
-} from "@adliya/contracts";
+} from "@agentic-hub/contracts";
 import { type Context, Hono } from "hono";
 import type { Logger } from "pino";
 import type { z } from "zod";

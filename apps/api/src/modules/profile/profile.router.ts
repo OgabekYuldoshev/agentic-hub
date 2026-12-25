@@ -1,4 +1,4 @@
-import { passwordChangeSchema, profileSchema } from "@adliya/contracts";
+import { passwordChangeSchema, profileSchema } from "@agentic-hub/contracts";
 
 import { router, signedIn } from "../../trpc/init.ts";
 

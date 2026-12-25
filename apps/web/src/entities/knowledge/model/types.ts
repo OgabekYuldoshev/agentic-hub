@@ -1,4 +1,4 @@
-import type { KnowledgeDocumentStatus } from "@adliya/contracts";
+import type { KnowledgeDocumentStatus } from "@agentic-hub/contracts";
 
 import type { ApiOutputs } from "@/shared/api";
 

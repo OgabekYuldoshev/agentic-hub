@@ -1,5 +1,5 @@
-import type { AppRouter } from "@adliya/api/router";
-import type { AppErrorCode } from "@adliya/contracts";
+import type { AppRouter } from "@agentic-hub/api/router";
+import type { AppErrorCode } from "@agentic-hub/contracts";
 import { TRPCClientError } from "@trpc/client";
 
 function isApiError(error: unknown): error is TRPCClientError<AppRouter> {

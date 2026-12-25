@@ -1,4 +1,4 @@
-import { methodHasBody, type ToolParamType, type ToolRequest } from "@adliya/contracts";
+import { methodHasBody, type ToolParamType, type ToolRequest } from "@agentic-hub/contracts";
 import { z } from "zod";
 
 import { AppError } from "../../core/errors.ts";

@@ -1,5 +1,5 @@
-import type { AgentRequestStatus } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { AgentRequestStatus } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 
 import { hashOf } from "./integration-keys.ts";

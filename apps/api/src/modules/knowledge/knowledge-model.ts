@@ -1,4 +1,4 @@
-import { type Database, schema, type Transaction } from "@adliya/db";
+import { type Database, schema, type Transaction } from "@agentic-hub/db";
 import type { QdrantClient } from "@qdrant/js-client-rest";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { Logger } from "pino";

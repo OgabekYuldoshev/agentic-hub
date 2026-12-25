@@ -10,7 +10,7 @@ import {
   type ToolRequest,
   toolCreateSchema,
   toolUpdateSchema
-} from "@adliya/contracts";
+} from "@agentic-hub/contracts";
 import {
   ActionIcon,
   Button,

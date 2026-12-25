@@ -14,8 +14,8 @@ import {
   type knowledgeSearchSchema,
   MAX_FILE_SIZE,
   type Page
-} from "@adliya/contracts";
-import { type Database, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, schema, type Transaction } from "@agentic-hub/db";
 import { and, asc, count, eq, ilike, inArray, or } from "drizzle-orm";
 import type { z } from "zod";
 

@@ -1,5 +1,5 @@
-import { MAX_FILE_SIZE } from "@adliya/contracts";
-import type { Database } from "@adliya/db";
+import { MAX_FILE_SIZE } from "@agentic-hub/contracts";
+import type { Database } from "@agentic-hub/db";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import { sql } from "drizzle-orm";

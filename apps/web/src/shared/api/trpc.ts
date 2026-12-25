@@ -1,4 +1,4 @@
-import type { AppRouter } from "@adliya/api/router";
+import type { AppRouter } from "@agentic-hub/api/router";
 import {
   createTRPCClient,
   httpBatchLink,

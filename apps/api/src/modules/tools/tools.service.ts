@@ -10,8 +10,8 @@ import type {
   toolServerCreateSchema,
   toolServerUpdateSchema,
   toolUpdateSchema
-} from "@adliya/contracts";
-import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, type Executor, schema, type Transaction } from "@agentic-hub/db";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { z } from "zod";
 

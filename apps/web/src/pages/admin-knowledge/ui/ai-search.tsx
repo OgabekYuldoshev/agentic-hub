@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { KNOWLEDGE_QUERY_MAX } from "@adliya/contracts";
+import { KNOWLEDGE_QUERY_MAX } from "@agentic-hub/contracts";
 import { ActionIcon, CloseButton, Group, TextInput, Tooltip } from "@mantine/core";
 import { SparkleIcon } from "@phosphor-icons/react";
 

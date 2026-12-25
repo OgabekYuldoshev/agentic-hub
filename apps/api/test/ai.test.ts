@@ -1,5 +1,5 @@
-import type { AiTryEvent } from "@adliya/contracts";
-import { schema } from "@adliya/db";
+import type { AiTryEvent } from "@agentic-hub/contracts";
+import { schema } from "@agentic-hub/db";
 import { TRPCClientError } from "@trpc/client";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";

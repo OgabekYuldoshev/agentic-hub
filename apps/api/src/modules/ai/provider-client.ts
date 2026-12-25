@@ -1,4 +1,4 @@
-import type { AiProviderKind } from "@adliya/contracts";
+import type { AiProviderKind } from "@agentic-hub/contracts";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { APICallError, type EmbeddingModel, type LanguageModel } from "ai";

@@ -1,8 +1,8 @@
 {
   "identities": [
     {
-      "name": "adliya",
-      "credentials": [{ "accessKey": "adliya", "secretKey": "adliya-secret" }],
+      "name": "agentic-hub",
+      "credentials": [{ "accessKey": "agentic-hub", "secretKey": "agentic-hub-secret" }],
       "actions": ["Admin", "Read", "List", "Tagging", "Write"]
     }
   ]

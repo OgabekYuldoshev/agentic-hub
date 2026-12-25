@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { AGENT_STATUSES, AGENT_USAGE_DAYS } from "@adliya/contracts";
+import { AGENT_STATUSES, AGENT_USAGE_DAYS } from "@agentic-hub/contracts";
 import { Button, Group, Select, Stack, Text } from "@mantine/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";

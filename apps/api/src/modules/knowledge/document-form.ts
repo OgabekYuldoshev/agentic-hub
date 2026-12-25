@@ -1,4 +1,4 @@
-import { idSchema } from "@adliya/contracts";
+import { idSchema } from "@agentic-hub/contracts";
 import { z } from "zod";
 
 import { fileForm } from "../files/file-form.ts";

@@ -1,4 +1,4 @@
-import type { KnowledgeDocumentStatus } from "@adliya/contracts";
+import type { KnowledgeDocumentStatus } from "@agentic-hub/contracts";
 import { Badge, Loader } from "@mantine/core";
 
 import { KNOWLEDGE_STATUS_LABELS } from "../model/types.ts";

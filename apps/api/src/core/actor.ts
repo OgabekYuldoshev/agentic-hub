@@ -1,4 +1,4 @@
-import type { Permission } from "@adliya/contracts";
+import type { Permission } from "@agentic-hub/contracts";
 
 import { AppError } from "./errors.ts";
 

@@ -1,5 +1,5 @@
-import { AGENT_USAGE_DAYS, type agentRequestListSchema, type agentStatisticsSchema } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import { AGENT_USAGE_DAYS, type agentRequestListSchema, type agentStatisticsSchema } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { and, count, desc, eq, gte, inArray, isNotNull, lte, max, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 

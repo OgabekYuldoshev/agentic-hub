@@ -1,4 +1,4 @@
-import { PERMISSION_CODES, PERMISSION_GROUPS, PERMISSIONS, type PermissionGroup } from "@adliya/contracts";
+import { PERMISSION_CODES, PERMISSION_GROUPS, PERMISSIONS, type PermissionGroup } from "@agentic-hub/contracts";
 
 const CATALOGUE = PERMISSION_CODES.map((code) => ({ code, ...PERMISSIONS[code] }));
 

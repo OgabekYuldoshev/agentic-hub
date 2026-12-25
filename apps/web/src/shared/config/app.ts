@@ -1,1 +1,1 @@
-export const APP_NAME = "Adliya Agents";
+export const APP_NAME = "Agentic Hub";

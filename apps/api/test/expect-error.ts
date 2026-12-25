@@ -1,4 +1,4 @@
-import type { AppErrorCode } from "@adliya/contracts";
+import type { AppErrorCode } from "@agentic-hub/contracts";
 import { TRPCClientError } from "@trpc/client";
 import { expect } from "vitest";
 

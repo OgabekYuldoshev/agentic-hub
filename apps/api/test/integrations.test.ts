@@ -1,5 +1,5 @@
-import type { Permission, PublicAnswer } from "@adliya/contracts";
-import { schema } from "@adliya/db";
+import type { Permission, PublicAnswer } from "@agentic-hub/contracts";
+import { schema } from "@agentic-hub/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
@@ -140,9 +140,9 @@ async function makePerson(permissions: Permission[]) {
 it("shows a key once, keeps only its hash, and stops it at once", async () => {
   const agent = await makeAgent();
   const { id, key } = await makeIntegration([agent.id]);
-  expect(key).toMatch(/^adl_[\w-]{43}$/);
+  expect(key).toMatch(/^ahub_[\w-]{43}$/);
   const view = await admin.trpc.integrations.get.query({ id });
-  expect(view.keys).toMatchObject([{ prefix: key.slice(0, 10), lastUsedAt: null }]);
+  expect(view.keys).toMatchObject([{ prefix: key.slice(0, 11), lastUsedAt: null }]);
   const stored = [
     await app.db.select().from(schema.integrationKeys),
     await app.db.select().from(schema.auditLogs),

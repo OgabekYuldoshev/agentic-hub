@@ -3,7 +3,7 @@ import { z } from "zod";
 const DEV_SECRET = "dev-only-secret-change-me-in-production";
 const DEV_AI_KEYS_SECRET = "dev-only-ai-keys-secret-change-in-production";
 const DEV_ADMIN_PASSWORD = "Admin12345";
-const DEV_QDRANT_KEY = "adliya-qdrant-dev-key";
+const DEV_QDRANT_KEY = "agentic-hub-qdrant-dev-key";
 
 const envSchema = z
   .object({
@@ -13,7 +13,7 @@ const envSchema = z
     TRUST_PROXY: z.stringbool().default(false),
     DATABASE_URL: z.string().min(1),
     AUTH_SECRET: z.string().min(32),
-    ADMIN_EMAIL: z.email().max(255).toLowerCase().default("admin@adliya.uz"),
+    ADMIN_EMAIL: z.email().max(255).toLowerCase().default("admin@example.com"),
     ADMIN_PASSWORD: z.string().min(8).max(100),
     S3_ENDPOINT: z.url(),
     S3_ACCESS_KEY: z.string().min(1),
@@ -25,7 +25,7 @@ const envSchema = z
     KNOWLEDGE_COLLECTION: z
       .string()
       .regex(/^[a-z0-9_]+$/)
-      .default("adliya_knowledge")
+      .default("agentic_hub_knowledge")
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;

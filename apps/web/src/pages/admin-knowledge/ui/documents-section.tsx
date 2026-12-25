@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { KNOWLEDGE_DOCUMENT_STATUSES } from "@adliya/contracts";
+import { KNOWLEDGE_DOCUMENT_STATUSES } from "@agentic-hub/contracts";
 import { Group, Select, Stack, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";

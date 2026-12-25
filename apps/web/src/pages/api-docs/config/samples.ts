@@ -5,13 +5,13 @@ export interface Sample {
 }
 
 export const curlAgents = (api: string) => `curl ${api}/agents \\
-  -H "Authorization: Bearer $ADLIYA_AGENTS_KEY"`;
+  -H "Authorization: Bearer $AGENTIC_HUB_KEY"`;
 
 export const askSamples = (api: string): Sample[] => [
   {
     language: "curl",
     code: `curl ${api}/agents/AGENT_ID/answers \\
-  -H "Authorization: Bearer $ADLIYA_AGENTS_KEY" \\
+  -H "Authorization: Bearer $AGENTIC_HUB_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "question": "Uning muddati qancha?",
@@ -25,7 +25,7 @@ export const askSamples = (api: string): Sample[] => [
     code: `const response = await fetch("${api}/agents/AGENT_ID/answers", {
   method: "POST",
   headers: {
-    Authorization: \`Bearer \${process.env.ADLIYA_AGENTS_KEY}\`,
+    Authorization: \`Bearer \${process.env.AGENTIC_HUB_KEY}\`,
     "Content-Type": "application/json"
   },
   body: JSON.stringify({ question: "Litsenziya olish uchun nima kerak?" }),
@@ -45,7 +45,7 @@ import requests
 
 response = requests.post(
     "${api}/agents/AGENT_ID/answers",
-    headers={"Authorization": f"Bearer {os.environ['ADLIYA_AGENTS_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['AGENTIC_HUB_KEY']}"},
     json={"question": "Litsenziya olish uchun nima kerak?"},
     timeout=300,
 )
@@ -70,7 +70,7 @@ public class AskAgent {
         // Matnni qo'lda ulamang: JSON ni Jackson yoki Gson bilan tuzing
         String json = "{\\"question\\": \\"Litsenziya olish uchun nima kerak?\\"}";
         HttpRequest request = HttpRequest.newBuilder(URI.create("${api}/agents/AGENT_ID/answers"))
-                .header("Authorization", "Bearer " + System.getenv("ADLIYA_AGENTS_KEY"))
+                .header("Authorization", "Bearer " + System.getenv("AGENTIC_HUB_KEY"))
                 .header("Content-Type", "application/json")
                 .timeout(Duration.ofMinutes(5))
                 .POST(HttpRequest.BodyPublishers.ofString(json))
@@ -88,7 +88,7 @@ export const streamSamples = (api: string): Sample[] => [
   {
     language: "curl",
     code: `curl -N ${api}/agents/AGENT_ID/answers \\
-  -H "Authorization: Bearer $ADLIYA_AGENTS_KEY" \\
+  -H "Authorization: Bearer $AGENTIC_HUB_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "question": "Litsenziya olish uchun nima kerak?", "stream": true }'`
   },
@@ -97,7 +97,7 @@ export const streamSamples = (api: string): Sample[] => [
     code: `const response = await fetch("${api}/agents/AGENT_ID/answers", {
   method: "POST",
   headers: {
-    Authorization: \`Bearer \${process.env.ADLIYA_AGENTS_KEY}\`,
+    Authorization: \`Bearer \${process.env.AGENTIC_HUB_KEY}\`,
     "Content-Type": "application/json"
   },
   body: JSON.stringify({ question: "Litsenziya olish uchun nima kerak?", stream: true })
@@ -134,7 +134,7 @@ import requests
 finished = False
 with requests.post(
     "${api}/agents/AGENT_ID/answers",
-    headers={"Authorization": f"Bearer {os.environ['ADLIYA_AGENTS_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['AGENTIC_HUB_KEY']}"},
     json={"question": "Litsenziya olish uchun nima kerak?", "stream": True},
     stream=True,
     timeout=60,
@@ -169,7 +169,7 @@ public class StreamAgent {
     public static void main(String[] args) throws Exception {
         String json = "{\\"question\\": \\"Litsenziya olish uchun nima kerak?\\", \\"stream\\": true}";
         HttpRequest request = HttpRequest.newBuilder(URI.create("${api}/agents/AGENT_ID/answers"))
-                .header("Authorization", "Bearer " + System.getenv("ADLIYA_AGENTS_KEY"))
+                .header("Authorization", "Bearer " + System.getenv("AGENTIC_HUB_KEY"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();

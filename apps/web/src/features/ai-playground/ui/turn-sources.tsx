@@ -1,4 +1,4 @@
-import type { KnowledgePassage } from "@adliya/contracts";
+import type { KnowledgePassage } from "@agentic-hub/contracts";
 import { Badge, Group, Popover, ScrollArea, Text, UnstyledButton } from "@mantine/core";
 
 import { PassageView, passageOrigin } from "@/entities/knowledge";

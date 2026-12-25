@@ -1,4 +1,4 @@
-import type { KnowledgePassage } from "@adliya/contracts";
+import type { KnowledgePassage } from "@agentic-hub/contracts";
 import { Group, Stack, Text } from "@mantine/core";
 
 /** "Oila kodeksi.pdf, 12-bet" */

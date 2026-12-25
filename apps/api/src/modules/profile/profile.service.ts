@@ -1,5 +1,5 @@
-import type { Permission, passwordChangeSchema, profileSchema } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import type { Permission, passwordChangeSchema, profileSchema } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 

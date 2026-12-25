@@ -1,4 +1,4 @@
-import type { AiTryEvent, conversationSchema } from "@adliya/contracts";
+import type { AiTryEvent, conversationSchema } from "@agentic-hub/contracts";
 import { isStepCount, type LanguageModel, streamText } from "ai";
 import type { z } from "zod";
 

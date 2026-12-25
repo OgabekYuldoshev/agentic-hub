@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
-import { AI_PROMPT_MAX } from "@adliya/contracts";
+import { AI_PROMPT_MAX } from "@agentic-hub/contracts";
 import { ActionIcon, Textarea, Tooltip } from "@mantine/core";
 import { ArrowUpIcon, StopIcon } from "@phosphor-icons/react";
 

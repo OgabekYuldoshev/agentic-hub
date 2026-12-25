@@ -1,4 +1,4 @@
-import type { schema } from "@adliya/db";
+import type { schema } from "@agentic-hub/db";
 
 import { AppError } from "../../core/errors.ts";
 import type { SecretBox } from "../../core/secret-box.ts";

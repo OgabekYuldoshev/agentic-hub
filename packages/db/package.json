@@ -1,5 +1,5 @@
 {
-  "name": "@adliya/db",
+  "name": "@agentic-hub/db",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,12 +12,12 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@adliya/contracts": "workspace:*",
+    "@agentic-hub/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@adliya/typescript-config": "workspace:*",
+    "@agentic-hub/typescript-config": "workspace:*",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.15.0",
     "drizzle-kit": "^0.31.11",

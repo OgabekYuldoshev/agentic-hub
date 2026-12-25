@@ -8,8 +8,8 @@ import {
   type userCreateSchema,
   type userListSchema,
   type userUpdateSchema
-} from "@adliya/contracts";
-import { type Database, type Executor, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, type Executor, schema, type Transaction } from "@agentic-hub/db";
 import { and, count, eq, exists, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 

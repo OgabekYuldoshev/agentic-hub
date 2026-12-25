@@ -1,4 +1,4 @@
-import { type AppErrorCode, INTEGRATION_KEYS_MAX, KNOWLEDGE_FILE_TYPES } from "@adliya/contracts";
+import { type AppErrorCode, INTEGRATION_KEYS_MAX, KNOWLEDGE_FILE_TYPES } from "@agentic-hub/contracts";
 import { TRPCError } from "@trpc/server";
 
 type TrpcCode = TRPCError["code"];

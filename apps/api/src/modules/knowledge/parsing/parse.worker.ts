@@ -1,5 +1,5 @@
 import { parentPort, workerData } from "node:worker_threads";
-import type { KnowledgeFileExtension } from "@adliya/contracts";
+import type { KnowledgeFileExtension } from "@agentic-hub/contracts";
 
 import { type Block, type ParsedDocument, UnreadableDocumentError } from "./blocks.ts";
 import { type Chunk, chunksOf } from "./chunk.ts";

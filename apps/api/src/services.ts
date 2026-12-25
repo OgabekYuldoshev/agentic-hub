@@ -1,4 +1,4 @@
-import type { Database } from "@adliya/db";
+import type { Database } from "@agentic-hub/db";
 import type { QdrantClient } from "@qdrant/js-client-rest";
 import type { Logger } from "pino";
 

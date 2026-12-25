@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { MAX_FILE_SIZE } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import { MAX_FILE_SIZE } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { eq } from "drizzle-orm";
 
 import type { Actor } from "../../core/actor.ts";

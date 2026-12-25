@@ -2,7 +2,7 @@ import {
   INTEGRATION_REQUESTS_PER_MINUTE,
   INTEGRATION_TOKENS_PER_DAY,
   integrationCreateSchema
-} from "@adliya/contracts";
+} from "@agentic-hub/contracts";
 import { Button, NumberInput, SimpleGrid, Switch, Textarea, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 

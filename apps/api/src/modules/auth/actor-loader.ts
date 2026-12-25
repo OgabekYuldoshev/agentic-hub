@@ -1,5 +1,5 @@
-import { isPermission, SUPER_ADMIN_ROLE } from "@adliya/contracts";
-import { type Database, schema } from "@adliya/db";
+import { isPermission, SUPER_ADMIN_ROLE } from "@agentic-hub/contracts";
+import { type Database, schema } from "@agentic-hub/db";
 import { and, eq } from "drizzle-orm";
 
 import type { Actor } from "../../core/actor.ts";

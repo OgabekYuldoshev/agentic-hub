@@ -1,4 +1,4 @@
-import { PASSWORD_MIN } from "@adliya/contracts";
+import { PASSWORD_MIN } from "@agentic-hub/contracts";
 
 const CHECKS = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/];
 

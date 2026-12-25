@@ -1,5 +1,5 @@
-import { PERMISSION_CODES, type Permission } from "@adliya/contracts";
-import { schema } from "@adliya/db";
+import { PERMISSION_CODES, type Permission } from "@agentic-hub/contracts";
+import { schema } from "@agentic-hub/db";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { expectError } from "./expect-error.ts";

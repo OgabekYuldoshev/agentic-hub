@@ -1,4 +1,4 @@
-import type { Permission } from "@adliya/contracts";
+import type { Permission } from "@agentic-hub/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 

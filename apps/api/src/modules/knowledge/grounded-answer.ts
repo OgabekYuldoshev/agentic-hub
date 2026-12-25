@@ -1,4 +1,4 @@
-import type { AiTryEvent, KnowledgePassage } from "@adliya/contracts";
+import type { AiTryEvent, KnowledgePassage } from "@agentic-hub/contracts";
 import type { LanguageModel } from "ai";
 
 import { type Question, streamAnswer } from "../ai/stream-answer.ts";

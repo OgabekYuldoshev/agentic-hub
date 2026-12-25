@@ -4,8 +4,8 @@ import type {
   aiModelCreateSchema,
   aiModelTrySchema,
   aiModelUpdateSchema
-} from "@adliya/contracts";
-import { type Database, schema, type Transaction } from "@adliya/db";
+} from "@agentic-hub/contracts";
+import { type Database, schema, type Transaction } from "@agentic-hub/db";
 import type { EmbeddingModel, LanguageModel } from "ai";
 import { asc, eq } from "drizzle-orm";
 import type { z } from "zod";

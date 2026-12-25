@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createDatabase, migrateDatabase } from "@adliya/db";
+import { createDatabase, migrateDatabase } from "@agentic-hub/db";
 import { serve } from "@hono/node-server";
 
 import { createApp } from "./app.ts";

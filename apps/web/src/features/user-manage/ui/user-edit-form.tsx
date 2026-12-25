@@ -1,4 +1,4 @@
-import { profileSchema } from "@adliya/contracts";
+import { profileSchema } from "@agentic-hub/contracts";
 import { Button, Group, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useQuery } from "@tanstack/react-query";
@@ -61,7 +61,7 @@ function EditForm({ user, onDone }: { user: User; onDone: () => void }) {
       <TextInput label="F.I.Sh." required disabled={!canUpdate} {...form.getInputProps("fullName")} />
       <TextInput
         label="Elektron pochta"
-        placeholder="v.aliyev@adliya.uz"
+        placeholder="v.aliyev@example.uz"
         type="email"
         required
         disabled={!canUpdate}

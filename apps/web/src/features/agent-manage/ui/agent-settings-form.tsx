@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { AGENT_INSTRUCTIONS_MAX, AGENT_OUTPUT_TOKENS, agentConfigureSchema } from "@adliya/contracts";
+import { AGENT_INSTRUCTIONS_MAX, AGENT_OUTPUT_TOKENS, agentConfigureSchema } from "@agentic-hub/contracts";
 import { Button, Group, NumberInput, Switch, Textarea } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import {

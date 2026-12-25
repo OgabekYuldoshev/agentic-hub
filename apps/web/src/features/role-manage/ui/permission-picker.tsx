@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PERMISSION_CODES, type Permission } from "@adliya/contracts";
+import { PERMISSION_CODES, type Permission } from "@agentic-hub/contracts";
 import { Badge, Checkbox, Group, Input, Paper, Stack, Text, TextInput } from "@mantine/core";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 

@@ -19,7 +19,7 @@ export function DashboardLayout() {
   const isDesktop = useMediaQuery(`(min-width: ${theme.breakpoints.sm})`, true, { getInitialValueInEffect: false });
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure();
   const [collapsed, setCollapsed] = useLocalStorage({
-    key: "adliya:navbar-collapsed",
+    key: "agentic-hub:navbar-collapsed",
     defaultValue: false,
     getInitialValueInEffect: false
   });

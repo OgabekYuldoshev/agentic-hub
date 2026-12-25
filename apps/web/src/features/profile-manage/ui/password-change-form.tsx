@@ -1,4 +1,4 @@
-import { passwordChangeSchema } from "@adliya/contracts";
+import { passwordChangeSchema } from "@agentic-hub/contracts";
 import { Button, Group, PasswordInput, Progress, Stack, Text } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { KeyIcon } from "@phosphor-icons/react";

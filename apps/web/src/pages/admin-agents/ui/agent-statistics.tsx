@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { AGENT_STATISTICS_DAYS } from "@adliya/contracts";
+import { AGENT_STATISTICS_DAYS } from "@agentic-hub/contracts";
 import { Anchor, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Text } from "@mantine/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";

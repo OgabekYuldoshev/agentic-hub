@@ -1,4 +1,4 @@
-import type { ToolAccess } from "@adliya/contracts";
+import type { ToolAccess } from "@agentic-hub/contracts";
 import { Badge } from "@mantine/core";
 
 import { TOOL_ACCESS_LABELS } from "../model/types.ts";

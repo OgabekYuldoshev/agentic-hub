@@ -1,5 +1,5 @@
-import type { AiTryEvent, Permission, ToolRequest } from "@adliya/contracts";
-import { schema } from "@adliya/db";
+import type { AiTryEvent, Permission, ToolRequest } from "@agentic-hub/contracts";
+import { schema } from "@agentic-hub/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 

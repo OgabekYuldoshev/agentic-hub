@@ -1,4 +1,4 @@
-import { knowledgeBaseCreateSchema } from "@adliya/contracts";
+import { knowledgeBaseCreateSchema } from "@agentic-hub/contracts";
 import { Button, Switch, Textarea, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 

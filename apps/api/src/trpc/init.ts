@@ -1,4 +1,4 @@
-import { type PermissionCheck, satisfies } from "@adliya/contracts";
+import { type PermissionCheck, satisfies } from "@agentic-hub/contracts";
 import { initTRPC } from "@trpc/server";
 import { ZodError, z } from "zod";
 

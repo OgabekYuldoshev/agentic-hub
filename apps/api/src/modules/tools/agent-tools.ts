@@ -1,4 +1,4 @@
-import { schema, type Transaction } from "@adliya/db";
+import { schema, type Transaction } from "@agentic-hub/db";
 import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { type Actor, requireHolds } from "../../core/actor.ts";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { Permission } from "@adliya/contracts";
+import type { Permission } from "@agentic-hub/contracts";
 import { Anchor, Button, Group, Paper, Stack, Text } from "@mantine/core";
 import { CheckCircleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 
