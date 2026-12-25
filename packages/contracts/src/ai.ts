@@ -31,11 +31,14 @@ const baseUrlSchema = z
     "Manzil noto'g'ri. Namuna: http://localhost:11434/v1"
   );
 
+/** Tokens (JWT) run to thousands of characters. Servers take about 8 KB of headers, and the key is one of them */
+const SECRET_MAX = 7000;
+
 /** A key or a token as it is typed. Empty means "none". */
 export const secretSchema = z
   .string()
   .trim()
-  .max(500, "Ko'pi bilan 500 ta belgi")
+  .max(SECRET_MAX, `Ko'pi bilan ${SECRET_MAX} ta belgi`)
   // It travels in an HTTP header
   .regex(/^[\x21-\x7e]*$/, "Kalitda bo'sh joy yoki noto'g'ri belgi bor");
 

@@ -161,6 +161,8 @@ it("keeps the key of a system sealed and never sends it to another server", asyn
   await expectError(sync(server.id), "TOOL_UNAVAILABLE");
   await expectError(update({ authKind: "bearer" }), "TOOL_SECRET_REQUIRED");
   await expectError(makeServer({ name: "RENAMED" }), "TOOL_SERVER_NAME_TAKEN");
+  // A JWT is longer than a plain key
+  expect(await makeServer({ secret: "x".repeat(7000) })).toMatchObject({ hasSecret: true });
 
   const audit = await app.db.select().from(schema.auditLogs).where(eq(schema.auditLogs.entityId, server.id));
   expect(audit.length).toBeGreaterThan(2);
