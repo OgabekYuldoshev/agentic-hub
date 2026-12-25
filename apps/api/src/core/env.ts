@@ -13,7 +13,7 @@ const envSchema = z
     TRUST_PROXY: z.stringbool().default(false),
     DATABASE_URL: z.string().min(1),
     AUTH_SECRET: z.string().min(32),
-    ADMIN_EMAIL: z.email().max(255).toLowerCase().default("admin@example.com"),
+    ADMIN_EMAIL: z.email().max(255).toLowerCase().default("admin@agentic.hub"),
     ADMIN_PASSWORD: z.string().min(8).max(100),
     S3_ENDPOINT: z.url(),
     S3_ACCESS_KEY: z.string().min(1),

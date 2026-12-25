@@ -13,7 +13,7 @@ import { createServices } from "../src/services.ts";
 import type { AppRouter } from "../src/trpc/router.ts";
 
 const ORIGIN = "http://localhost:5200";
-export const ADMIN = { email: "admin@example.com", password: "Admin12345" };
+export const ADMIN = { email: "admin@agentic.hub", password: "Admin12345" };
 
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://agentic_hub:agentic_hub@localhost:5436";
 

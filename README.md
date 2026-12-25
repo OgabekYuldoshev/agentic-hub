@@ -12,7 +12,7 @@ pnpm start
 
 Buyruq `.env` ni yaratadi (yo'q bo'lsa), paketlarni o'rnatadi, Postgres :5436, SeaweedFS S3 :8336 va Qdrant :6336 ni ko'taradi, so'ng web (http://localhost:5200) va API (http://localhost:4000) ni ishga tushiradi. `Ctrl+C` web va API ni to'xtatadi, konteynerlar ishlab turadi: ularni `pnpm infra:down` to'xtatadi, ma'lumotlar saqlanadi.
 
-API ishga tushganda migratsiyalarni qo'llaydi, ruxsatlar katalogini bazaga yozadi va administrator yo'q bo'lsa, uni yaratadi: `admin@example.com` / `Admin12345` (`.env` dagi `ADMIN_EMAIL`, `ADMIN_PASSWORD`). `NODE_ENV=production` da standart parol, secret'lar va Qdrant kaliti qabul qilinmaydi.
+API ishga tushganda migratsiyalarni qo'llaydi, ruxsatlar katalogini bazaga yozadi va administrator yo'q bo'lsa, uni yaratadi: `admin@agentic.hub` / `Admin12345` (`.env` dagi `ADMIN_EMAIL`, `ADMIN_PASSWORD`). `NODE_ENV=production` da standart parol, secret'lar va Qdrant kaliti qabul qilinmaydi.
 
 ## Buyruqlar
 
