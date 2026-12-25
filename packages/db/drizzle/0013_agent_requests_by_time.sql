@@ -1,0 +1,1 @@
+CREATE INDEX "agent_requests_created_at_idx" ON "agent_requests" USING btree ("created_at");

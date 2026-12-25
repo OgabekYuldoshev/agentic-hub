@@ -46,7 +46,10 @@ export function embeddingModel({ kind, baseUrl, apiKey }: ProviderAccess, modelI
 const modelListSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
 
 /** The provider's own names of its models. Also proves that the address and the key work. */
-export async function listProviderModels({ kind, baseUrl, apiKey }: ProviderAccess): Promise<string[]> {
+export async function listProviderModels(
+  { kind, baseUrl, apiKey }: ProviderAccess,
+  timeoutMs = LIST_TIMEOUT_MS
+): Promise<string[]> {
   const request =
     kind === "anthropic"
       ? {
@@ -59,7 +62,7 @@ export async function listProviderModels({ kind, baseUrl, apiKey }: ProviderAcce
   try {
     const response = await strictFetch(request.url, {
       headers: request.headers,
-      signal: AbortSignal.timeout(LIST_TIMEOUT_MS)
+      signal: AbortSignal.timeout(timeoutMs)
     });
     if (!response.ok) {
       await response.body?.cancel();

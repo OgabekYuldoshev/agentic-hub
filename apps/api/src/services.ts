@@ -19,6 +19,7 @@ import { createIndexer, type Indexer } from "./modules/knowledge/indexer.ts";
 import { createKnowledgeService, type KnowledgeService } from "./modules/knowledge/knowledge.service.ts";
 import { createKnowledgeModel, type KnowledgeModel } from "./modules/knowledge/knowledge-model.ts";
 import { createSearch } from "./modules/knowledge/search.ts";
+import { createOverviewService, type OverviewService } from "./modules/overview/overview.service.ts";
 import { createProfileService, type ProfileService } from "./modules/profile/profile.service.ts";
 import { createRolesService, type RolesService } from "./modules/roles/roles.service.ts";
 import { createToolRunner, type ToolRunner } from "./modules/tools/toolbox.ts";
@@ -26,6 +27,7 @@ import { createToolsService, type ToolsService } from "./modules/tools/tools.ser
 import { createUsersService, type UsersService } from "./modules/users/users.service.ts";
 
 export interface Services {
+  overview: OverviewService;
   users: UsersService;
   roles: RolesService;
   profile: ProfileService;
@@ -59,18 +61,21 @@ export function createServices({ db, storage, vectors, env, logger }: Dependenci
   const secrets = createSecretBox(env.AI_KEYS_SECRET);
   const aiModels = createAiModelsService(db, secrets);
   const knowledgeModel = createKnowledgeModel({ db, aiModels, qdrant: vectors, env, logger });
+  const aiProviders = createAiProvidersService(db, secrets);
+  const agentStatistics = createAgentStatisticsService(db);
   const search = createSearch(db, knowledgeModel);
   const toolRunner = createToolRunner(db, secrets);
   const knowledgeIndexer = createIndexer({ db, storage, knowledgeModel, logger });
   return {
+    overview: createOverviewService({ db, statistics: agentStatistics, providers: aiProviders }),
     users,
     roles: createRolesService(db),
     profile: createProfileService(db, users),
     files: createFilesService(db, storage),
-    aiProviders: createAiProvidersService(db, secrets),
+    aiProviders,
     aiModels,
     agents: createAgentsService({ db, aiModels, search, toolRunner }),
-    agentStatistics: createAgentStatisticsService(db),
+    agentStatistics,
     knowledge: createKnowledgeService({ db, storage, search, indexer: knowledgeIndexer }),
     knowledgeModel,
     tools: createToolsService(db, secrets),

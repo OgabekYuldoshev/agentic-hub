@@ -94,6 +94,7 @@ export const agentRequests = pgTable(
   },
   (t) => [
     index("agent_requests_integration_idx").on(t.integrationId, t.createdAt),
-    index("agent_requests_agent_idx").on(t.agentId, t.createdAt)
+    index("agent_requests_agent_idx").on(t.agentId, t.createdAt),
+    index("agent_requests_created_at_idx").on(t.createdAt)
   ]
 );

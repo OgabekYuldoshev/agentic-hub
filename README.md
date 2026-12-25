@@ -112,6 +112,13 @@ Boshqa tizimlar agentlardan `/api/v1` orqali foydalanadi, boshqaruv `/admin/inte
 - Foydalanuvchi nomidan so'rash (`user.id`) integratsiyada alohida yoqiladi. ID toolga sarlavha bo'lib boradi, uni tekshirish ma'lumot beradigan tizimning ishi.
 - Ochiq API maydonlari, hodisalari va xato kodlari `contracts/src/integrations.ts` da. Ularga faqat qo'shiladi, nomi o'zgartirilmaydi va o'chirilmaydi. Hujjatdagi namunalar `web/src/pages/api-docs/config/samples.ts` da.
 
+## Bosh sahifa
+
+Platforma holati bir qarashda: muammolar, asosiy sonlar, agentlar holati va haftalik so'rovlar. Kod `modules/overview` da, har kim faqat ruxsati bor qismini ko'radi.
+
+- Agent "Ishlamayapti": oxirgi 3 ta javobi xatolik, ko'rsatmasi yozilmagan, modeli o'chiq yoki model serveri javob bermayapti. "Muammo bor": 24 soatda javoblarining kamida 10% i xatolik yoki toollari ishlamaydi. Qoralama va o'chiq agentlar muammo hisoblanmaydi.
+- AI serverlar model ro'yxatini so'rab tekshiriladi, natija bir daqiqa saqlanadi. Toollar ulangan tizimlar tekshirilmaydi.
+
 ## Production eslatmalari
 
 - Proxy `/api/trpc` va `/api/v1` javoblarini buferlamasin (nginx: `proxy_buffering off`), aks holda model javobi oqim bilan chiqmaydi.

@@ -9,7 +9,7 @@ import { recordAudit } from "../../core/audit.ts";
 import { AppError, violatedConstraint } from "../../core/errors.ts";
 import { originOf } from "../../core/outgoing.ts";
 import type { SecretBox } from "../../core/secret-box.ts";
-import { listProviderModels, type ProviderAccess } from "./provider-client.ts";
+import { describeFailure, listProviderModels, type ProviderAccess } from "./provider-client.ts";
 
 const { agents, aiModels, aiProviders, knowledgeSettings } = schema;
 
@@ -71,6 +71,18 @@ async function requireNoKnowledgeModel(tx: Transaction, providerId: string): Pro
   if (used) throw new AppError("KNOWLEDGE_MODEL_IN_USE", { field: "isExternal", detail: used.name });
 }
 
+/** A server that lists its models this slowly would not answer people either */
+const HEALTH_TIMEOUT_MS = 5000;
+/** The home page is open at many people at once: they share one check */
+const HEALTH_KEPT_MS = 60_000;
+
+export interface ProviderHealth {
+  id: string;
+  name: string;
+  /** Why it does not answer; null: it does */
+  error: string | null;
+}
+
 export function createAiProvidersService(db: Database, secrets: SecretBox) {
   const { apiKeySealed, updatedAt: _, ...columns } = getTableColumns(aiProviders);
 
@@ -85,6 +97,26 @@ export function createAiProvidersService(db: Database, secrets: SecretBox) {
     ...row,
     hasKey: sealed !== null
   });
+
+  const checks = new Map<string, { at: number; error: Promise<string | null> }>();
+
+  function check(provider: ProviderRow): Promise<string | null> {
+    // A changed address or key is checked at once
+    const key = `${provider.id}:${provider.updatedAt.getTime()}`;
+    const known = checks.get(key);
+    if (known && Date.now() - known.at < HEALTH_KEPT_MS) return known.error;
+    for (const old of checks.keys()) if (old.startsWith(provider.id)) checks.delete(old);
+    const error = (async () => {
+      try {
+        await listProviderModels(accessOf(secrets, provider), HEALTH_TIMEOUT_MS);
+        return null;
+      } catch (failure) {
+        return describeFailure(failure);
+      }
+    })();
+    checks.set(key, { at: Date.now(), error });
+    return error;
+  }
 
   async function get(id: string): Promise<AiProviderView> {
     const [row] = await selectViews().where(eq(aiProviders.id, id));
@@ -173,6 +205,18 @@ export function createAiProvidersService(db: Database, secrets: SecretBox) {
           details: { kind: provider.kind, baseUrl: provider.baseUrl }
         });
       });
+    },
+
+    /** Whether the providers in use answer now. */
+    async health(): Promise<ProviderHealth[]> {
+      const active = await db
+        .select()
+        .from(aiProviders)
+        .where(eq(aiProviders.isActive, true))
+        .orderBy(asc(aiProviders.name));
+      return Promise.all(
+        active.map(async (provider) => ({ id: provider.id, name: provider.name, error: await check(provider) }))
+      );
     },
 
     /** Asks the provider which models it has: a connection check and the choices of the model form. */

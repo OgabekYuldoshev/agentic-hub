@@ -1,6 +1,6 @@
 import { AGENT_USAGE_DAYS, type agentRequestListSchema, type agentStatisticsSchema } from "@adliya/contracts";
 import { type Database, schema } from "@adliya/db";
-import { and, count, desc, eq, gte, isNotNull, max, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, lte, max, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 
 import { AppError } from "../../core/errors.ts";
@@ -13,6 +13,8 @@ const DAY_MS = 24 * HOUR_MS;
 /** Days begin at midnight in Tashkent, wherever the server stands. There is no summer time there */
 const TASHKENT_MS = 5 * HOUR_MS;
 const ERRORS_SHOWN = 5;
+/** So many failures in a row are no accident */
+const FAILURES_IN_ROW = 3;
 
 /** What was asked and what it cost, over the chosen period. */
 export interface UsageTotals {
@@ -46,6 +48,13 @@ export interface AgentStatistics {
   integrations: (UsageTotals & { id: string; name: string })[];
   /** The most frequent ones */
   errors: { message: string; count: number; lastAt: Date | null }[];
+}
+
+/** How an agent does now, for the home page */
+export interface AgentPulse extends UsageTotals {
+  agentId: string;
+  /** Why it failed last, when none of its latest answers came through; null: it answers */
+  failingWith: string | null;
 }
 
 export interface AgentUsageSummary {
@@ -97,25 +106,35 @@ function periodOf(days: number) {
 
 /** How the agents are used through the public API. Trials by administrators are not recorded. */
 export function createAgentStatisticsService(db: Database) {
+  /** Every hour or day of the period; `scope`: whose requests, all when left out. */
+  async function timelineOf({ step, steps, from }: ReturnType<typeof periodOf>, scope?: SQL): Promise<UsageSlot[]> {
+    const slot = sql<number>`floor(extract(epoch from ${agentRequests.createdAt} - ${from.toISOString()}::timestamptz) / ${step / 1000}::int)::int`;
+    const slots = await db
+      .select({ slot, ...slotTotals })
+      .from(agentRequests)
+      .where(and(scope, gte(agentRequests.createdAt, from)))
+      .groupBy(sql`1`);
+    const bySlot = new Map(slots.map(({ slot: index, ...counts }) => [index, counts]));
+    return Array.from({ length: steps }, (_, index) => ({
+      from: new Date(from.getTime() + index * step),
+      ...(bySlot.get(index) ?? EMPTY_SLOT)
+    }));
+  }
+
   return {
     async get({ id, days }: z.output<typeof agentStatisticsSchema>): Promise<AgentStatistics> {
-      const { step, steps, from } = periodOf(days);
+      const period = periodOf(days);
       const own = eq(agentRequests.agentId, id);
-      const inPeriod = and(own, gte(agentRequests.createdAt, from));
-      const slot = sql<number>`floor(extract(epoch from ${agentRequests.createdAt} - ${from.toISOString()}::timestamptz) / ${step / 1000}::int)::int`;
+      const inPeriod = and(own, gte(agentRequests.createdAt, period.from));
 
-      const [[agent], [now], [sums], slots, byIntegration, errors] = await Promise.all([
+      const [[agent], [now], [sums], timeline, byIntegration, errors] = await Promise.all([
         db.select({ id: agents.id }).from(agents).where(eq(agents.id, id)),
         db
           .select({ running, lastRequestAt: max(agentRequests.createdAt) })
           .from(agentRequests)
           .where(own),
         db.select(totals).from(agentRequests).where(inPeriod),
-        db
-          .select({ slot, ...slotTotals })
-          .from(agentRequests)
-          .where(inPeriod)
-          .groupBy(sql`1`),
+        timelineOf(period, own),
         db
           .select({ id: integrations.id, name: integrations.name, ...totals })
           .from(agentRequests)
@@ -138,17 +157,57 @@ export function createAgentStatisticsService(db: Database) {
       if (!agent) throw new AppError("AGENT_NOT_FOUND");
       if (!now || !sums) throw new Error("Totals always have a row");
 
-      const bySlot = new Map(slots.map(({ slot: index, ...counts }) => [index, counts]));
       return {
         ...now,
         totals: sums,
-        timeline: Array.from({ length: steps }, (_, index) => ({
-          from: new Date(from.getTime() + index * step),
-          ...(bySlot.get(index) ?? EMPTY_SLOT)
-        })),
+        timeline,
         integrations: byIntegration,
         errors
       };
+    },
+
+    /** All agents together: the last 24 hours, and the last week by the day. */
+    async overall() {
+      const inDay = gte(agentRequests.createdAt, periodOf(1).from);
+      const latest = db
+        .select({
+          agentId: agentRequests.agentId,
+          status: agentRequests.status,
+          error: agentRequests.error,
+          place:
+            sql<number>`row_number() over (partition by ${agentRequests.agentId} order by ${agentRequests.createdAt} desc)`.as(
+              "place"
+            )
+        })
+        .from(agentRequests)
+        .where(and(inDay, inArray(agentRequests.status, ["DONE", "FAILED"])))
+        .as("latest");
+      const [[now], [day], week, byAgent, failing] = await Promise.all([
+        db.select({ running }).from(agentRequests).where(inDay),
+        db.select(totals).from(agentRequests).where(inDay),
+        timelineOf(periodOf(7)),
+        db
+          .select({ agentId: agentRequests.agentId, ...totals })
+          .from(agentRequests)
+          .where(and(inDay, isNotNull(agentRequests.agentId)))
+          .groupBy(agentRequests.agentId),
+        db
+          .select({
+            agentId: latest.agentId,
+            error: sql<string>`coalesce((array_agg(${latest.error} order by ${latest.place}))[1], '')`
+          })
+          .from(latest)
+          .where(lte(latest.place, FAILURES_IN_ROW))
+          .groupBy(latest.agentId)
+          .having(sql`count(*) = ${FAILURES_IN_ROW} and bool_and(${latest.status} = 'FAILED')`)
+      ]);
+      if (!now || !day) throw new Error("Totals always have a row");
+      const agents: AgentPulse[] = byAgent.flatMap(({ agentId, ...usage }) =>
+        agentId
+          ? [{ agentId, ...usage, failingWith: failing.find((agent) => agent.agentId === agentId)?.error ?? null }]
+          : []
+      );
+      return { running: now.running, day, week, agents };
     },
 
     requests: (input: z.output<typeof agentRequestListSchema>) =>

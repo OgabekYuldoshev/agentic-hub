@@ -1,0 +1,15 @@
+/* Checked for color blindness in both schemes: neighbours in a stack must differ in more than hue */
+/* The colors hold inside a card, so every chart lies in one */
+.root {
+  --usage-done: light-dark(#059669, #10b981);
+  --usage-failed: light-dark(#c92a2a, #e03131);
+  --usage-cancelled: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+  --usage-input: light-dark(#257de0, #338ced);
+  --usage-output: light-dark(#f47230, #e76624);
+  --usage-average: light-dark(#6a4ce2, #9887ef);
+  --usage-slow: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+}
+
+.chart {
+  margin-top: var(--mantine-spacing-sm);
+}
